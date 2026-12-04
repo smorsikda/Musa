@@ -1,0 +1,7 @@
+-- Esquema inicial PostgreSQL para perfil, favoritos, amigos e invitaciones.
+create table if not exists profiles(id uuid primary key,username text unique not null,display_name text not null,avatar_url text,bio text,created_at timestamptz not null default now());
+create table if not exists songs(id text primary key,title text not null,artist text not null,album text,artwork_url text,provider text,provider_song_id text);
+create table if not exists favorites(user_id uuid not null references profiles(id) on delete cascade,song_id text not null references songs(id) on delete cascade,created_at timestamptz not null default now(),primary key(user_id,song_id));
+create table if not exists friendships(requester_id uuid not null references profiles(id) on delete cascade,addressee_id uuid not null references profiles(id) on delete cascade,status text not null check(status in('pending','accepted','blocked')),created_at timestamptz not null default now(),primary key(requester_id,addressee_id),check(requester_id<>addressee_id));
+create table if not exists friend_invites(id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete cascade,token text unique not null,expires_at timestamptz,created_at timestamptz not null default now());
+create table if not exists listening_status(user_id uuid primary key references profiles(id) on delete cascade,song_id text references songs(id) on delete set null,is_listening boolean not null default false,updated_at timestamptz not null default now());

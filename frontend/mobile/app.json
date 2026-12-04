@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundColor": "#49202D"
+      }
+    },
+    "backgroundColor": "#F0DDE0",
+    "orientation": "portrait",
+    "ios": {
+      "supportsTablet": true
+    },
+    "name": "Musa",
+    "userInterfaceStyle": "light",
+    "scheme": "musa",
+    "version": "1.0.0",
+    "slug": "musa",
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "icon": "./assets/icon.png"
+  }
+}

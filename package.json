@@ -1,0 +1,1 @@
+{"name":"musa","version":"0.1.0","private":true,"workspaces":["frontend/mobile","backend/api"],"scripts":{"mobile":"npm --workspace @musa/mobile run start","api":"npm --workspace @musa/api run dev"}}
