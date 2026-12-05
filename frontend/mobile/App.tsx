@@ -8,6 +8,7 @@ import { AuthInput, AuthScreen, Favorites, Home, Profile, Search } from './src/s
 import type { ThemeMode } from './src/theme';
 import { palette } from './src/theme';
 import { Cover } from './src/components/SongRow';
+import { NowPlayingScreen } from './src/screens/NowPlayingScreen';
 
 const TOKEN_KEY = 'musa.auth.token';
 const THEME_KEY = 'musa.theme.mode';
@@ -60,9 +61,19 @@ export default function App() {
   const [searchResults, setSearchResults] = useState<Song[]>([]);
   const [favoriteSongs, setFavoriteSongs] = useState<Song[]>([]);
   const [active, setActive] = useState<Song | null>(null);
+  const [playerOpen, setPlayerOpen] = useState(false);
+  const [playbackNotice, setPlaybackNotice] = useState('');
+  const [shuffle, setShuffle] = useState(false);
+  const [repeat, setRepeat] = useState(false);
   const player = useAudioPlayer(null);
   const playerStatus = useAudioPlayerStatus(player);
   const c = useMemo(() => palette(themeMode), [themeMode]);
+
+  useEffect(() => {
+    if (playerStatus.didJustFinish && repeat && active?.previewUrl) {
+      player.seekTo(0).then(() => player.play());
+    }
+  }, [playerStatus.didJustFinish, repeat, active, player]);
 
   useEffect(() => {
     let alive = true;
@@ -138,14 +149,37 @@ export default function App() {
   }
 
   function play(song: Song) {
+    setActive(song);
+    setPlayerOpen(true);
+    setPlaybackNotice('');
     if (active?.id === song.id && playerStatus.playing) { player.pause(); return; }
+    if (active?.id === song.id && song.previewUrl) { player.play(); return; }
     if (!song.previewUrl) {
-      Alert.alert('Avance no disponible', 'Esta canción no ofrece un avance aquí. Puedes abrirla en Apple Music desde el icono ↗.');
+      player.pause();
+      setPlaybackNotice('El proveedor no ofrece un avance para esta canción. Puedes abrirla en Apple Music.');
       return;
     }
-    setActive(song);
     player.replace(song.previewUrl);
     player.play();
+  }
+
+  const queueTracks = tab === 'Favoritos' ? favoriteSongs : (query.trim() ? searchResults : catalogue);
+  function playNext() {
+    if (!active || !queueTracks.length) return;
+    const currentIndex = queueTracks.findIndex(song => song.id === active.id);
+    let nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % queueTracks.length;
+    if (shuffle && queueTracks.length > 1) {
+      const choices = queueTracks.map((_, i) => i).filter(i => i !== currentIndex);
+      nextIndex = choices[Math.floor(Math.random() * choices.length)];
+    }
+    play(queueTracks[nextIndex]);
+  }
+  function playPrevious() {
+    if (!active || !queueTracks.length) return;
+    if (playerStatus.currentTime > 3) { player.seekTo(0); return; }
+    const currentIndex = queueTracks.findIndex(song => song.id === active.id);
+    const previousIndex = currentIndex < 0 ? 0 : (currentIndex - 1 + queueTracks.length) % queueTracks.length;
+    play(queueTracks[previousIndex]);
   }
 
   async function changeTheme(next: ThemeMode) {
@@ -172,6 +206,17 @@ export default function App() {
   if (loading) return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale, alignItems: 'center', justifyContent: 'center' }}><StatusBar barStyle="light-content" /><ActivityIndicator color={c.blush} size="large" /></SafeAreaView>;
   if (!user || !token) return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale }}><StatusBar barStyle="light-content" /><AuthScreen colors={c} mode={authMode} setMode={value => { setAuthMode(value); setAuthError(''); }} onSubmit={authenticate} busy={busy} error={authError} /></SafeAreaView>;
 
+  if (playerOpen && active) return <SafeAreaView style={{ flex: 1, backgroundColor: '#270F18' }}>
+    <StatusBar barStyle="light-content" />
+    <NowPlayingScreen song={active} queue={queueTracks} colors={c} status={playerStatus} liked={favoriteSongs.some(song => song.id === active.id)} notice={playbackNotice}
+      onClose={() => setPlayerOpen(false)} onToggle={() => {
+        if (playerStatus.playing) player.pause();
+        else if (active.previewUrl) { setPlaybackNotice(''); player.play(); }
+        else setPlaybackNotice('El proveedor no ofrece un avance para esta canción. Puedes abrirla en Apple Music.');
+      }} onSeek={value => { if (playerStatus.duration > 0) player.seekTo(value); }} onNext={playNext} onPrevious={playPrevious}
+      onLike={() => like(active)} onSelect={play} shuffle={shuffle} repeat={repeat} onShuffle={() => setShuffle(value => !value)} onRepeat={() => setRepeat(value => !value)} />
+  </SafeAreaView>;
+
   const favorites = favoriteSongs.map(song => song.id);
   const visibleSongs = query.trim() ? searchResults : catalogue;
   const props = { colors: c, songs: visibleSongs, favorites, favoriteSongs, query, setQuery, active, playing: playerStatus.playing,
@@ -185,9 +230,9 @@ export default function App() {
     <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
     <View style={{ flex: 1 }}>{page}</View>
     {active && <View style={{ marginHorizontal: 12, marginBottom: 7, padding: 9, borderRadius: 13, backgroundColor: c.wine, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Cover song={active} size={42} colors={c} />
-      <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.pale, fontSize: 12, fontWeight: '700' }}>{active.title}</Text><Text numberOfLines={1} style={{ color: c.blush, fontSize: 10, marginTop: 3 }}>{active.artist} · {playerStatus.playing ? 'Reproduciendo avance' : 'Pausado'}</Text></View>
-      <Pressable onPress={() => playerStatus.playing ? player.pause() : player.play()} accessibilityLabel={playerStatus.playing ? 'Pausar' : 'Reproducir'} style={{ padding: 10 }}><Text style={{ color: c.pale, fontSize: 17 }}>{playerStatus.playing ? 'Ⅱ' : '▶'}</Text></Pressable>
+      <Pressable onPress={() => setPlayerOpen(true)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Cover song={active} size={42} colors={c} />
+        <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.pale, fontSize: 12, fontWeight: '700' }}>{active.title}</Text><Text numberOfLines={1} style={{ color: c.blush, fontSize: 10, marginTop: 3 }}>{active.artist} · {playerStatus.playing ? 'Reproduciendo avance' : 'Pausado'}</Text></View></Pressable>
+      <Pressable onPress={() => playerStatus.playing ? player.pause() : active.previewUrl ? player.play() : setPlaybackNotice('No hay avance disponible para esta canción.')} accessibilityLabel={playerStatus.playing ? 'Pausar' : 'Reproducir'} style={{ padding: 10 }}><Text style={{ color: c.pale, fontSize: 17 }}>{playerStatus.playing ? 'Ⅱ' : '▶'}</Text></Pressable>
     </View>}
     <View style={{ height: 64, backgroundColor: c.paper, borderTopWidth: 1, borderColor: c.line, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
       {nav.map((item, index) => <Pressable key={item} onPress={() => setTab(item)} style={{ width: '25%', alignItems: 'center', justifyContent: 'center', height: '100%' }}>

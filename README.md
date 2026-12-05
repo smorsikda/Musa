@@ -24,7 +24,7 @@ Hecha para iOS y Android con una identidad propia en tonos ciruela y rosa.
 | 🔎 | **Buscar** | Buscar artistas y canciones del catálogo de Apple Music. |
 | 💗 | **Me gusta** | Guardar canciones en una colección personal y persistente. |
 | 👤 | **Perfil** | Cuenta Musa, apariencia clara/oscura y compartir perfil. |
-| ▶️ | **Reproductor** | Reproducir avances musicales desde móvil y navegador. |
+| ▶️ | **Reproductor** | Pantalla completa con progreso en vivo, tiempo transcurrido, pausa y navegación. |
 | 🔗 | **Amigos** | Preparado en el modelo de datos; falta conectar cuentas e invitaciones. |
 | 📡 | **En vivo** | La actividad entre amigos está en la hoja de ruta. |
 
@@ -81,6 +81,7 @@ La API queda en el puerto <code>4000</code> y PostgreSQL en el <code>5432</code>
 - [x] Primera interfaz navegable y marca Musa.
 - [x] Registro, inicio de sesión y sesiones persistentes.
 - [x] Buscar canciones y artistas, escuchar avances y abrir en Apple Music.
+- [x] Reproductor de pantalla completa con barra de progreso y controles de audio.
 - [x] Favoritos persistentes y apariencia clara/oscura por cuenta.
 - [x] PostgreSQL y API con Docker Compose.
 - [ ] Crear invitaciones y solicitudes de amistad.
