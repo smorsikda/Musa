@@ -23,6 +23,7 @@ Hecha para iOS y Android con una identidad propia en tonos ciruela y rosa.
 | 🏠 | **Inicio** | Explorar una portada musical con recomendaciones y actividad. |
 | 🔎 | **Buscar** | Buscar artistas y canciones disponibles en el catálogo abierto de Audius. |
 | 💗 | **Me gusta** | Guardar canciones en una colección personal y persistente. |
+| 📚 | **Biblioteca** | Crear playlists propias, agregar o quitar canciones y reproducirlas desde Musa. |
 | 👤 | **Perfil** | Cuenta Musa, apariencia clara/oscura y compartir perfil. |
 | ▶️ | **Reproductor** | Pantalla completa con progreso en vivo, tiempo transcurrido, pausa y navegación. |
 | 🔗 | **Amigos** | Preparado en el modelo de datos; falta conectar cuentas e invitaciones. |
@@ -60,7 +61,7 @@ La búsqueda y transmisión usan el catálogo disponible en Audius. No hace falt
 │   ├── assets/                  Logo e iconos
 │   └── src/
 │       ├── components/          Componentes reutilizables
-│       ├── screens/             Inicio, buscar, favoritos y perfil
+│       ├── screens/             Inicio, buscar, biblioteca, favoritos y perfil
 │       └── theme.ts             Paletas clara y oscura de Musa
 ├── backend/
 │   ├── api/                     API HTTP, cuentas, búsqueda y favoritos
@@ -83,6 +84,7 @@ La búsqueda y transmisión usan el catálogo disponible en Audius. No hace falt
 - [x] Primera interfaz navegable y marca Musa.
 - [x] Registro, inicio de sesión y sesiones persistentes.
 - [x] Buscar canciones y artistas, y reproducir pistas completas del catálogo disponible en Audius.
+- [x] Crear playlists por cuenta, guardar o quitar canciones y reproducir la lista.
 - [x] Reproductor de pantalla completa con barra de progreso y controles de audio.
 - [x] Favoritos persistentes y apariencia clara/oscura por cuenta.
 - [x] PostgreSQL y API con Docker Compose.

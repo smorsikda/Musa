@@ -47,6 +47,24 @@ create table if not exists favorites (
   created_at timestamptz not null default now(),
   primary key (user_id, song_id)
 );
+create table if not exists playlists (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  name text not null check (char_length(trim(name)) between 1 and 80),
+  description text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists playlists_user_updated_idx on playlists(user_id, updated_at desc);
+create table if not exists playlist_tracks (
+  playlist_id uuid not null references playlists(id) on delete cascade,
+  song_id text not null references songs(id) on delete cascade,
+  position integer not null check (position >= 0),
+  added_at timestamptz not null default now(),
+  primary key (playlist_id, song_id),
+  unique (playlist_id, position)
+);
+create index if not exists playlist_tracks_order_idx on playlist_tracks(playlist_id, position);
 create table if not exists friendships (
   requester_id uuid not null references profiles(id) on delete cascade,
   addressee_id uuid not null references profiles(id) on delete cascade,

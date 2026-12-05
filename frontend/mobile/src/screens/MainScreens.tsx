@@ -31,7 +31,7 @@ export function AuthScreen({ colors: c, mode, setMode, onSubmit, busy, error }: 
 }
 
 type User = { displayName: string; username: string; email: string; themeMode: ThemeMode };
-type Props = { colors: Palette; songs: Song[]; favorites: string[]; favoriteSongs: Song[]; query: string; setQuery: (v: string) => void; active: Song | null; playing: boolean; play: (v: Song) => void; like: (v: Song) => void; goSearch: () => void; goProfile: () => void; user: User; themeMode: ThemeMode; onTheme: (v: ThemeMode) => void; onLogout: () => void };
+type Props = { colors: Palette; songs: Song[]; favorites: string[]; favoriteSongs: Song[]; query: string; setQuery: (v: string) => void; active: Song | null; playing: boolean; play: (v: Song) => void; like: (v: Song) => void; onAddToPlaylist: (v: Song) => void; goSearch: () => void; goProfile: () => void; user: User; themeMode: ThemeMode; onTheme: (v: ThemeMode) => void; onLogout: () => void };
 const titleStyle = (c: Palette) => ({ color: c.ink, fontSize: 18, fontWeight: '800' as const, marginBottom: 14 });
 
 export function Home(p: Props) { const c = p.colors;
@@ -46,7 +46,7 @@ export function Home(p: Props) { const c = p.colors;
       <Text style={{ color: c.blush, fontSize: 12 }}>Buscar música　›</Text>
     </Pressable>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={titleStyle(c)}>Recomendaciones</Text><Pressable onPress={p.goSearch}><Text style={{ color: c.berry }}>Ver todo ›</Text></Pressable></View>
-    {p.songs.slice(0, 5).map(x => <SongRow key={x.id} song={x} colors={c} liked={p.favorites.includes(x.id)} active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} />)}
+    {p.songs.slice(0, 5).map(x => <SongRow key={x.id} song={x} colors={c} liked={p.favorites.includes(x.id)} active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} onAdd={() => p.onAddToPlaylist(x)} />)}
     {!p.songs.length && <Text style={{ color: c.muted, marginVertical: 12 }}>Busca un artista o una canción para empezar.</Text>}
     <Text style={{ color: c.muted, fontSize: 10, marginTop: 8 }}>Catálogo abierto de Audius. Reproducción desde tu cuenta Musa.</Text>
   </ScrollView>;
@@ -58,7 +58,7 @@ export function Search(p: Props) { const c = p.colors;
     <TextInput value={p.query} onChangeText={p.setQuery} placeholder="Canción, artista o álbum" placeholderTextColor={c.muted}
       style={{ height: 52, paddingHorizontal: 16, borderRadius: 15, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, color: c.ink, marginBottom: 24 }} returnKeyType="search" />
     <Text style={titleStyle(c)}>{p.query ? 'Resultados' : 'Tendencias'}</Text>
-    {p.songs.length ? p.songs.map(x => <SongRow key={x.id} song={x} colors={c} liked={p.favorites.includes(x.id)} active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} />)
+    {p.songs.length ? p.songs.map(x => <SongRow key={x.id} song={x} colors={c} liked={p.favorites.includes(x.id)} active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} onAdd={() => p.onAddToPlaylist(x)} />)
       : <Text style={{ color: c.muted, textAlign: 'center', paddingVertical: 28 }}>{p.query ? 'No encontramos resultados. Prueba con otro artista.' : 'Escribe el nombre de un artista o una canción.'}</Text>}
     <Text style={{ color: c.muted, fontSize: 10, marginTop: 12, lineHeight: 16 }}>Musa reproduce las pistas completas disponibles en el catálogo de Audius. No necesitas una cuenta de Apple Music ni Spotify.</Text>
   </ScrollView>;
@@ -71,7 +71,7 @@ export function Favorites(p: Props) { const c = p.colors;
       <View style={{ backgroundColor: c.berry, width: 58, height: 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.pale, fontSize: 30 }}>♥</Text></View>
       <View><Text style={{ color: c.blush, fontSize: 9, letterSpacing: 1.5 }}>TU COLECCIÓN</Text><Text style={{ color: c.pale, fontSize: 18, fontWeight: '800', marginTop: 6 }}>{p.favoriteSongs.length} canciones</Text></View>
     </View>
-    {p.favoriteSongs.length ? p.favoriteSongs.map(x => <SongRow key={x.id} song={x} colors={c} liked active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} />)
+    {p.favoriteSongs.length ? p.favoriteSongs.map(x => <SongRow key={x.id} song={x} colors={c} liked active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} onAdd={() => p.onAddToPlaylist(x)} />)
       : <Text style={{ color: c.muted, textAlign: 'center', padding: 25 }}>Guarda canciones con el corazón y aparecerán aquí.</Text>}
     <Pressable onPress={p.goSearch}><Text style={{ color: c.berry, marginTop: 14 }}>Explorar canciones　›</Text></Pressable>
   </ScrollView>;
