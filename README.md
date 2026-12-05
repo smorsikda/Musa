@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/musa-banner.svg" alt="Musa — música que conecta" width="100%" />
   <h3>Tu música cuenta una historia. Compártela.</h3>
-  <p>Descubre canciones, guarda tus favoritas y conecta con tus amigos a través de lo que escuchan.</p>
+  <p>Busca música, reproduce avances, guarda tus favoritas y personaliza tu espacio.</p>
   <img src="https://img.shields.io/badge/Expo-React_Native-713747?logo=expo&logoColor=white" alt="Expo y React Native" />
   <img src="https://img.shields.io/badge/TypeScript-App_móvil-49202D?logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Node.js-API-A05F70?logo=nodedotjs&logoColor=white" alt="Node.js" />
@@ -21,14 +21,14 @@ Hecha para iOS y Android con una identidad propia en tonos ciruela y rosa.
 | | Función | Qué puedes hacer |
 |:--:|---|---|
 | 🏠 | **Inicio** | Explorar una portada musical con recomendaciones y actividad. |
-| 🔎 | **Buscar** | Encontrar canciones de muestra por título, artista o álbum. |
-| 💗 | **Favoritos** | Guardar tus canciones preferidas en una colección. |
-| 👤 | **Perfil** | Ver tu perfil y compartirlo desde el teléfono. |
-| ▶️ | **Reproductor** | Probar la interfaz y el estado de reproducción. |
+| 🔎 | **Buscar** | Buscar artistas y canciones del catálogo de Apple Music. |
+| 💗 | **Me gusta** | Guardar canciones en una colección personal y persistente. |
+| 👤 | **Perfil** | Cuenta Musa, apariencia clara/oscura y compartir perfil. |
+| ▶️ | **Reproductor** | Reproducir avances musicales desde móvil y navegador. |
 | 🔗 | **Amigos** | Preparado en el modelo de datos; falta conectar cuentas e invitaciones. |
 | 📡 | **En vivo** | La actividad entre amigos está en la hoja de ruta. |
 
-> **Prototipo:** el catálogo es de muestra, los favoritos son temporales y el reproductor no transmite audio. La API guarda su actividad en memoria. Para ofrecer música real, integraremos un proveedor autorizado.
+> **Alcance actual:** registro e inicio de sesión con PostgreSQL, búsqueda musical externa y favoritos persistentes por cuenta. Musa reproduce avances promocionales disponibles y enlaza al servicio musical para escuchar la canción completa. La reproducción completa requiere integrar un servicio autorizado y sus credenciales.
 
 ## 🎨 Una identidad hecha para la música
 
@@ -38,21 +38,18 @@ Hecha para iOS y Android con una identidad propia en tonos ciruela y rosa.
 
 ## 🚀 Pruébala en tu equipo
 
-Necesitas Node.js y npm. Desde la carpeta principal del proyecto:
+Necesitas Node.js, npm y Docker Desktop. Desde la carpeta principal inicia PostgreSQL y la API:
 
 <pre><code>npm install
-npm run mobile</code></pre>
+npm run db:up</code></pre>
 
-Expo mostrará un código QR para abrir la app con Expo Go. Para iniciar la API, abre otra terminal en la carpeta principal:
+Cuando Docker muestre los servicios activos, abre Musa con Expo:
 
-<pre><code>npm run api</code></pre>
+<pre><code>npm run mobile</code></pre>
 
-La API de demostración escucha en el puerto 4000:
+Escanea el QR con Expo Go en tu teléfono. En iPhone, inicia sesión en Expo Go y en Expo CLI con la misma cuenta. Para abrir Musa en la PC, presiona <b>W</b> en la terminal de Expo.
 
-- <code>GET /health</code> — estado del servicio.
-- <code>GET /api/songs?q=luna</code> — búsqueda en el catálogo de muestra.
-- <code>GET /api/playback</code> — estado de escucha de demostración.
-- <code>POST /api/playback</code> — actualiza el estado temporal.
+La API queda en el puerto <code>4000</code> y PostgreSQL en el <code>5432</code>. Las credenciales de Compose son solo para desarrollo local. <code>npm run db:down</code> detiene los servicios y conserva los datos.
 
 ## 🧭 Cómo está organizado
 
@@ -61,12 +58,12 @@ La API de demostración escucha en el puerto 4000:
 │   ├── assets/                  Logo e iconos
 │   └── src/
 │       ├── components/          Componentes reutilizables
-│       ├── data/                Catálogo de muestra
 │       ├── screens/             Inicio, buscar, favoritos y perfil
-│       └── theme/               Colores de Musa
+│       └── theme.ts             Paletas clara y oscura de Musa
 ├── backend/
-│   ├── api/                     API HTTP
-│   └── database/schema.sql      Esquema inicial de datos
+│   ├── api/                     API HTTP, cuentas, búsqueda y favoritos
+│   └── database/schema.sql      Esquema PostgreSQL
+├── compose.yaml                 PostgreSQL + API
 └── docs/musa-banner.svg         Banner musical</code></pre>
 
 <details>
@@ -74,17 +71,18 @@ La API de demostración escucha en el puerto 4000:
   <ul>
     <li>App: React Native, Expo y TypeScript.</li>
     <li>API: Node.js con HTTP nativo.</li>
-    <li>Datos futuros: PostgreSQL con perfiles, favoritos, amistades, invitaciones y actividad musical.</li>
+    <li>Datos: PostgreSQL en Docker con perfiles, sesiones y favoritos.</li>
+    <li>Catálogo y avances: iTunes Search API de Apple; la reproducción completa requiere autorización del proveedor musical.</li>
   </ul>
 </details>
 
 ## 🗺️ El camino de Musa
 
 - [x] Primera interfaz navegable y marca Musa.
-- [x] Búsqueda y favoritos de demostración.
-- [x] API inicial y esquema de datos.
-- [ ] Conectar la app con la API y guardar datos de forma persistente.
-- [ ] Añadir cuentas y edición del perfil.
+- [x] Registro, inicio de sesión y sesiones persistentes.
+- [x] Buscar canciones y artistas, escuchar avances y abrir en Apple Music.
+- [x] Favoritos persistentes y apariencia clara/oscura por cuenta.
+- [x] PostgreSQL y API con Docker Compose.
 - [ ] Crear invitaciones y solicitudes de amistad.
 - [ ] Mostrar en tiempo real lo que escuchan tus amigos.
 - [ ] Integrar un servicio autorizado para la música.
@@ -95,9 +93,9 @@ Mantenemos **main** para versiones estables y usamos **develop** para integrar a
 
 <pre><code>git switch develop
 git pull
-git switch -c codex/nombre-de-la-funcion</code></pre>
+git switch -c feature/nombre-de-la-funcion</code></pre>
 
-La rama de función se integra en **develop**; cuando una versión esté lista, se publica desde **main**.
+La rama de función se integra en **develop** mediante un PR. Cuando un conjunto de cambios esté listo, se abre un PR de **develop** a **main**.
 
 ---
 
