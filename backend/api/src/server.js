@@ -178,6 +178,82 @@ async function handler(req, res) {
       );
       return send(res, 200, { user: result.rows[0] });
     }
+    if (req.method === 'GET' && url.pathname === '/api/me/playlists') {
+      const result = await pool.query(
+        `select p.id, p.name, p.description, p.created_at as "createdAt", p.updated_at as "updatedAt",
+           count(pt.song_id)::int as "trackCount",
+           (select s.artwork_url from playlist_tracks cover
+             join songs s on s.id=cover.song_id
+             where cover.playlist_id=p.id order by cover.position limit 1) as "artworkUrl"
+         from playlists p left join playlist_tracks pt on pt.playlist_id=p.id
+         where p.user_id=$1 group by p.id order by p.updated_at desc, p.created_at desc`, [user.id],
+      );
+      return send(res, 200, { playlists: result.rows });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/me/playlists') {
+      const input = await body(req);
+      const name = String(input.name || '').trim();
+      const description = String(input.description || '').trim().slice(0, 240);
+      if (!name || name.length > 80) return send(res, 400, { error: 'El nombre debe tener entre 1 y 80 caracteres.' });
+      const result = await pool.query(
+        `insert into playlists(user_id,name,description) values($1,$2,$3)
+         returning id, name, description, created_at as "createdAt", updated_at as "updatedAt"`,
+        [user.id, name, description],
+      );
+      return send(res, 201, { playlist: { ...result.rows[0], trackCount: 0, artworkUrl: null } });
+    }
+    const playlistTracksMatch = url.pathname.match(/^\/api\/me\/playlists\/([^/]+)\/tracks(?:\/([^/]+))?$/);
+    if (playlistTracksMatch && req.method === 'POST' && !playlistTracksMatch[2]) {
+      const playlistId = decodeURIComponent(playlistTracksMatch[1]);
+      const input = await body(req);
+      const songId = String(input.songId || '');
+      const owned = await pool.query('select id from playlists where id=$1 and user_id=$2', [playlistId, user.id]);
+      if (!owned.rowCount) return send(res, 404, { error: 'No encontramos esa playlist.' });
+      const song = await pool.query('select id from songs where id=$1 and stream_url is not null', [songId]);
+      if (!song.rowCount) return send(res, 404, { error: 'No encontramos una pista reproducible.' });
+      const inserted = await pool.query(
+        `insert into playlist_tracks(playlist_id,song_id,position)
+         values($1,$2,coalesce((select max(position)+1 from playlist_tracks where playlist_id=$1),0))
+         on conflict(playlist_id,song_id) do nothing returning song_id`, [playlistId, songId],
+      );
+      if (inserted.rowCount) await pool.query('update playlists set updated_at=now() where id=$1', [playlistId]);
+      return send(res, 200, { ok: true, added: Boolean(inserted.rowCount) });
+    }
+    if (playlistTracksMatch && req.method === 'DELETE' && playlistTracksMatch[2]) {
+      const playlistId = decodeURIComponent(playlistTracksMatch[1]);
+      const songId = decodeURIComponent(playlistTracksMatch[2]);
+      const result = await pool.query(
+        `delete from playlist_tracks pt using playlists p
+         where pt.playlist_id=p.id and p.user_id=$1 and p.id=$2 and pt.song_id=$3 returning pt.song_id`,
+        [user.id, playlistId, songId],
+      );
+      if (!result.rowCount) return send(res, 404, { error: 'No encontramos esa canción en la playlist.' });
+      await pool.query('update playlists set updated_at=now() where id=$1 and user_id=$2', [playlistId, user.id]);
+      return send(res, 200, { ok: true });
+    }
+    const playlistMatch = url.pathname.match(/^\/api\/me\/playlists\/([^/]+)$/);
+    if (playlistMatch && req.method === 'GET') {
+      const playlistId = decodeURIComponent(playlistMatch[1]);
+      const playlist = await pool.query(
+        `select p.id, p.name, p.description, p.created_at as "createdAt", p.updated_at as "updatedAt",
+           count(pt.song_id)::int as "trackCount"
+         from playlists p left join playlist_tracks pt on pt.playlist_id=p.id
+         where p.id=$1 and p.user_id=$2 group by p.id`, [playlistId, user.id],
+      );
+      if (!playlist.rowCount) return send(res, 404, { error: 'No encontramos esa playlist.' });
+      const songs = await pool.query(
+        `select s.id, s.title, s.artist, s.album, s.artwork_url as "artworkUrl",
+           s.stream_url as "streamUrl", s.track_url as "trackUrl"
+         from playlist_tracks pt join songs s on s.id=pt.song_id
+         where pt.playlist_id=$1 order by pt.position`, [playlistId],
+      );
+      return send(res, 200, { playlist: playlist.rows[0], songs: songs.rows });
+    }
+    if (playlistMatch && req.method === 'DELETE') {
+      const result = await pool.query('delete from playlists where id=$1 and user_id=$2 returning id', [decodeURIComponent(playlistMatch[1]), user.id]);
+      if (!result.rowCount) return send(res, 404, { error: 'No encontramos esa playlist.' });
+      return send(res, 200, { ok: true });
+    }
     if (req.method === 'GET' && url.pathname === '/api/songs') {
       const term = String(url.searchParams.get('q') || '').trim().slice(0, 100);
       {
@@ -231,7 +307,28 @@ async function handler(req, res) {
 }
 
 const server = createServer(handler);
-pool.query('alter table songs add column if not exists stream_url text')
+async function prepareDatabase() {
+  await pool.query('alter table songs add column if not exists stream_url text');
+  await pool.query(`create table if not exists playlists (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references profiles(id) on delete cascade,
+    name text not null check (char_length(trim(name)) between 1 and 80),
+    description text not null default '',
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+  )`);
+  await pool.query('create index if not exists playlists_user_updated_idx on playlists(user_id, updated_at desc)');
+  await pool.query(`create table if not exists playlist_tracks (
+    playlist_id uuid not null references playlists(id) on delete cascade,
+    song_id text not null references songs(id) on delete cascade,
+    position integer not null check (position >= 0),
+    added_at timestamptz not null default now(),
+    primary key (playlist_id, song_id),
+    unique (playlist_id, position)
+  )`);
+  await pool.query('create index if not exists playlist_tracks_order_idx on playlist_tracks(playlist_id, position)');
+}
+prepareDatabase()
   .then(() => server.listen(port, '0.0.0.0', () => console.log(`Musa API en puerto ${port}`)))
   .catch(error => { console.error('No se pudo preparar la base de datos de Musa:', error); process.exit(1); });
 server.on('close', () => pool.end());
