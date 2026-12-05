@@ -17,7 +17,7 @@ export function SongRow({ song, liked, active, playing, onPlay, onLike, colors }
       <Cover song={song} colors={colors} />
       <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: colors.ink, fontWeight: '700', fontSize: 13 }}>{song.title}</Text>
         <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 11, marginTop: 4 }}>{song.artist} · {song.album}</Text>
-        {song.trackUrl && <Pressable onPress={() => Linking.openURL(song.trackUrl!)}><Text style={{ color: colors.berry, fontSize: 10, marginTop: 4 }}>Apple Music ↗</Text></Pressable>}
+        {song.trackUrl && <Pressable onPress={() => Linking.openURL(song.trackUrl!)}><Text style={{ color: colors.berry, fontSize: 10, marginTop: 4 }}>Fuente: Audius ↗</Text></Pressable>}
       </View>
     </Pressable>
     <Pressable onPress={onLike} accessibilityLabel={liked ? 'Quitar de Me gusta' : 'Guardar en Me gusta'}><Text style={{ color: liked ? colors.berry : colors.rose, fontSize: 22 }}>{liked ? '♥' : '♡'}</Text></Pressable>

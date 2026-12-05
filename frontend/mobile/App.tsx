@@ -70,7 +70,7 @@ export default function App() {
   const c = useMemo(() => palette(themeMode), [themeMode]);
 
   useEffect(() => {
-    if (playerStatus.didJustFinish && repeat && active?.previewUrl) {
+    if (playerStatus.didJustFinish && repeat && active?.streamUrl) {
       player.seekTo(0).then(() => player.play());
     }
   }, [playerStatus.didJustFinish, repeat, active, player]);
@@ -153,13 +153,13 @@ export default function App() {
     setPlayerOpen(true);
     setPlaybackNotice('');
     if (active?.id === song.id && playerStatus.playing) { player.pause(); return; }
-    if (active?.id === song.id && song.previewUrl) { player.play(); return; }
-    if (!song.previewUrl) {
+    if (active?.id === song.id && song.streamUrl) { player.play(); return; }
+    if (!song.streamUrl) {
       player.pause();
-      setPlaybackNotice('El proveedor no ofrece un avance para esta canción. Puedes abrirla en Apple Music.');
+      setPlaybackNotice('Esta pista no tiene una transmisión disponible en Musa.');
       return;
     }
-    player.replace(song.previewUrl);
+    player.replace(song.streamUrl);
     player.play();
   }
 
@@ -211,8 +211,8 @@ export default function App() {
     <NowPlayingScreen song={active} queue={queueTracks} colors={c} status={playerStatus} liked={favoriteSongs.some(song => song.id === active.id)} notice={playbackNotice}
       onClose={() => setPlayerOpen(false)} onToggle={() => {
         if (playerStatus.playing) player.pause();
-        else if (active.previewUrl) { setPlaybackNotice(''); player.play(); }
-        else setPlaybackNotice('El proveedor no ofrece un avance para esta canción. Puedes abrirla en Apple Music.');
+        else if (active.streamUrl) { setPlaybackNotice(''); player.play(); }
+        else setPlaybackNotice('Esta pista no tiene una transmisión disponible en Musa.');
       }} onSeek={value => { if (playerStatus.duration > 0) player.seekTo(value); }} onNext={playNext} onPrevious={playPrevious}
       onLike={() => like(active)} onSelect={play} shuffle={shuffle} repeat={repeat} onShuffle={() => setShuffle(value => !value)} onRepeat={() => setRepeat(value => !value)} />
   </SafeAreaView>;
@@ -231,8 +231,8 @@ export default function App() {
     <View style={{ flex: 1 }}>{page}</View>
     {active && <View style={{ marginHorizontal: 12, marginBottom: 7, padding: 9, borderRadius: 13, backgroundColor: c.wine, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Pressable onPress={() => setPlayerOpen(true)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Cover song={active} size={42} colors={c} />
-        <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.pale, fontSize: 12, fontWeight: '700' }}>{active.title}</Text><Text numberOfLines={1} style={{ color: c.blush, fontSize: 10, marginTop: 3 }}>{active.artist} · {playerStatus.playing ? 'Reproduciendo avance' : 'Pausado'}</Text></View></Pressable>
-      <Pressable onPress={() => playerStatus.playing ? player.pause() : active.previewUrl ? player.play() : setPlaybackNotice('No hay avance disponible para esta canción.')} accessibilityLabel={playerStatus.playing ? 'Pausar' : 'Reproducir'} style={{ padding: 10 }}><Text style={{ color: c.pale, fontSize: 17 }}>{playerStatus.playing ? 'Ⅱ' : '▶'}</Text></Pressable>
+        <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.pale, fontSize: 12, fontWeight: '700' }}>{active.title}</Text><Text numberOfLines={1} style={{ color: c.blush, fontSize: 10, marginTop: 3 }}>{active.artist} · {playerStatus.playing ? 'Reproduciendo' : 'Pausado'}</Text></View></Pressable>
+      <Pressable onPress={() => playerStatus.playing ? player.pause() : active.streamUrl ? player.play() : setPlaybackNotice('Esta pista no tiene una transmisión disponible en Musa.')} accessibilityLabel={playerStatus.playing ? 'Pausar' : 'Reproducir'} style={{ padding: 10 }}><Text style={{ color: c.pale, fontSize: 17 }}>{playerStatus.playing ? 'Ⅱ' : '▶'}</Text></Pressable>
     </View>}
     <View style={{ height: 64, backgroundColor: c.paper, borderTopWidth: 1, borderColor: c.line, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
       {nav.map((item, index) => <Pressable key={item} onPress={() => setTab(item)} style={{ width: '25%', alignItems: 'center', justifyContent: 'center', height: '100%' }}>

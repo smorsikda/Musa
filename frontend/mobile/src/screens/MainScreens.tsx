@@ -48,7 +48,7 @@ export function Home(p: Props) { const c = p.colors;
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={titleStyle(c)}>Recomendaciones</Text><Pressable onPress={p.goSearch}><Text style={{ color: c.berry }}>Ver todo ›</Text></Pressable></View>
     {p.songs.slice(0, 5).map(x => <SongRow key={x.id} song={x} colors={c} liked={p.favorites.includes(x.id)} active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} />)}
     {!p.songs.length && <Text style={{ color: c.muted, marginVertical: 12 }}>Busca un artista o una canción para empezar.</Text>}
-    <Text style={{ color: c.muted, fontSize: 10, marginTop: 8 }}>Los avances musicales son proporcionados por Apple.</Text>
+    <Text style={{ color: c.muted, fontSize: 10, marginTop: 8 }}>Catálogo abierto de Audius. Reproducción desde tu cuenta Musa.</Text>
   </ScrollView>;
 }
 
@@ -60,7 +60,7 @@ export function Search(p: Props) { const c = p.colors;
     <Text style={titleStyle(c)}>{p.query ? 'Resultados' : 'Tendencias'}</Text>
     {p.songs.length ? p.songs.map(x => <SongRow key={x.id} song={x} colors={c} liked={p.favorites.includes(x.id)} active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} />)
       : <Text style={{ color: c.muted, textAlign: 'center', paddingVertical: 28 }}>{p.query ? 'No encontramos resultados. Prueba con otro artista.' : 'Escribe el nombre de un artista o una canción.'}</Text>}
-    <Text style={{ color: c.muted, fontSize: 10, marginTop: 12, lineHeight: 16 }}>Reproducción de avances promocionales. Usa “Abrir en Apple Music” para escuchar la canción completa allí.</Text>
+    <Text style={{ color: c.muted, fontSize: 10, marginTop: 12, lineHeight: 16 }}>Musa reproduce las pistas completas disponibles en el catálogo de Audius. No necesitas una cuenta de Apple Music ni Spotify.</Text>
   </ScrollView>;
 }
 
