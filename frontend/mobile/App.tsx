@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, SafeAreaView, StatusBar, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -9,12 +9,14 @@ import type { ThemeMode } from './src/theme';
 import { palette } from './src/theme';
 import { Cover } from './src/components/SongRow';
 import { NowPlayingScreen } from './src/screens/NowPlayingScreen';
+import { PlaylistsScreen } from './src/screens/PlaylistsScreen';
+import type { Playlist, PlaylistDetail } from './src/screens/PlaylistsScreen';
 
 const TOKEN_KEY = 'musa.auth.token';
 const THEME_KEY = 'musa.theme.mode';
 type User = { id: string; displayName: string; username: string; email: string; themeMode: ThemeMode };
 type ApiSong = Omit<Song, 'color' | 'sign'> & { artworkUrl?: string | null };
-type Tab = 'Inicio' | 'Buscar' | 'Favoritos' | 'Perfil';
+type Tab = 'Inicio' | 'Buscar' | 'Favoritos' | 'Playlists' | 'Perfil';
 const swatches = ['#713747', '#A05F70', '#49202D', '#713747', '#49202D'];
 
 function getApiUrl() {
@@ -60,6 +62,10 @@ export default function App() {
   const [catalogue, setCatalogue] = useState<Song[]>([]);
   const [searchResults, setSearchResults] = useState<Song[]>([]);
   const [favoriteSongs, setFavoriteSongs] = useState<Song[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [selectedPlaylist, setSelectedPlaylist] = useState<PlaylistDetail | null>(null);
+  const [pendingSong, setPendingSong] = useState<Song | null>(null);
+  const [playlistsBusy, setPlaylistsBusy] = useState(false);
   const [active, setActive] = useState<Song | null>(null);
   const [playerOpen, setPlayerOpen] = useState(false);
   const [playbackNotice, setPlaybackNotice] = useState('');
@@ -101,6 +107,15 @@ export default function App() {
     return result.songs.map(normalize);
   }, [token]);
 
+  const loadPlaylists = useCallback(async () => {
+    if (!token) return;
+    setPlaylistsBusy(true);
+    try {
+      const result = await request<{ playlists: Playlist[] }>('/api/me/playlists', token);
+      setPlaylists(result.playlists);
+    } finally { setPlaylistsBusy(false); }
+  }, [token]);
+
   useEffect(() => {
     if (!token) return;
     let alive = true;
@@ -110,8 +125,9 @@ export default function App() {
     request<{ songs: ApiSong[] }>('/api/me/favorites', token).then(result => {
       if (alive) setFavoriteSongs(result.songs.map(normalize));
     }).catch(error => { if (alive) Alert.alert('Favoritos', error.message); });
+    loadPlaylists().catch(error => { if (alive) Alert.alert('Playlists', error.message); });
     return () => { alive = false; };
-  }, [token, loadSongs]);
+  }, [token, loadSongs, loadPlaylists]);
 
   useEffect(() => {
     if (!token) return;
@@ -148,6 +164,74 @@ export default function App() {
     }
   }
 
+  async function createPlaylist(name: string) {
+    if (!token) return;
+    const result = await request<{ playlist: Playlist }>('/api/me/playlists', token, {
+      method: 'POST', body: JSON.stringify({ name }),
+    });
+    setPlaylists(old => [result.playlist, ...old]);
+  }
+
+  async function openPlaylist(id: string) {
+    if (!token) return;
+    setPlaylistsBusy(true);
+    try {
+      const result = await request<{ playlist: Playlist; songs: ApiSong[] }>('/api/me/playlists/' + encodeURIComponent(id), token);
+      const summary = playlists.find(item => item.id === id);
+      setSelectedPlaylist({ playlist: { ...result.playlist, artworkUrl: summary?.artworkUrl }, songs: result.songs.map(normalize) });
+    } catch (error) { Alert.alert('No se pudo abrir la playlist', error instanceof Error ? error.message : 'Inténtalo de nuevo.'); }
+    finally { setPlaylistsBusy(false); }
+  }
+
+  async function deletePlaylist(id: string) {
+    if (!token) return;
+    try {
+      await request('/api/me/playlists/' + encodeURIComponent(id), token, { method: 'DELETE' });
+      setPlaylists(old => old.filter(item => item.id !== id));
+      setSelectedPlaylist(current => current?.playlist.id === id ? null : current);
+    } catch (error) { Alert.alert('No se pudo eliminar la playlist', error instanceof Error ? error.message : 'Inténtalo de nuevo.'); }
+  }
+
+  async function addSongToPlaylist(playlistId: string, song: Song) {
+    if (!token) return false;
+    try {
+      const result = await request<{ ok: boolean; added: boolean }>('/api/me/playlists/' + encodeURIComponent(playlistId) + '/tracks', token, {
+        method: 'POST', body: JSON.stringify({ songId: song.id }),
+      });
+      if (result.added) {
+        setPlaylists(old => old.map(item => item.id === playlistId ? { ...item, trackCount: item.trackCount + 1, artworkUrl: item.artworkUrl || song.artworkUrl } : item));
+        setSelectedPlaylist(current => current?.playlist.id === playlistId
+          ? { playlist: { ...current.playlist, trackCount: current.songs.length + 1, artworkUrl: current.playlist.artworkUrl || song.artworkUrl }, songs: [...current.songs, song] }
+          : current);
+      } else Alert.alert('Ya está guardada', 'Esta canción ya forma parte de esa playlist.');
+      return result.added;
+    } catch (error) { Alert.alert('No se pudo agregar', error instanceof Error ? error.message : 'Inténtalo de nuevo.'); return false; }
+  }
+
+  async function removeSongFromPlaylist(songId: string) {
+    if (!token || !selectedPlaylist) return;
+    const playlistId = selectedPlaylist.playlist.id;
+    try {
+      await request('/api/me/playlists/' + encodeURIComponent(playlistId) + '/tracks/' + encodeURIComponent(songId), token, { method: 'DELETE' });
+      const remaining = selectedPlaylist.songs.filter(song => song.id !== songId);
+      setSelectedPlaylist(current => current?.playlist.id === playlistId
+        ? { ...current, playlist: { ...current.playlist, trackCount: remaining.length, artworkUrl: remaining[0]?.artworkUrl || null }, songs: remaining }
+        : current);
+      setPlaylists(old => old.map(item => item.id === playlistId ? { ...item, trackCount: remaining.length, artworkUrl: remaining[0]?.artworkUrl || null } : item));
+    } catch (error) { Alert.alert('No se pudo quitar la canción', error instanceof Error ? error.message : 'Inténtalo de nuevo.'); }
+  }
+
+  function choosePlaylistForSong(song: Song) {
+    if (!playlists.length) {
+      Alert.alert('Crea una playlist', 'Primero crea una playlist para guardar esta canción.', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Crear playlist', onPress: () => setTab('Playlists') },
+      ]);
+      return;
+    }
+    setPendingSong(song);
+  }
+
   function play(song: Song) {
     setActive(song);
     setPlayerOpen(true);
@@ -163,7 +247,7 @@ export default function App() {
     player.play();
   }
 
-  const queueTracks = tab === 'Favoritos' ? favoriteSongs : (query.trim() ? searchResults : catalogue);
+  const queueTracks = tab === 'Playlists' && selectedPlaylist ? selectedPlaylist.songs : tab === 'Favoritos' ? favoriteSongs : (query.trim() ? searchResults : catalogue);
   function playNext() {
     if (!active || !queueTracks.length) return;
     const currentIndex = queueTracks.findIndex(song => song.id === active.id);
@@ -200,7 +284,7 @@ export default function App() {
   async function logout() {
     if (token) { try { await request('/api/auth/logout', token, { method: 'POST' }); } catch { /* The local session is cleared either way. */ } }
     await AsyncStorage.multiRemove([TOKEN_KEY, THEME_KEY]);
-    player.pause(); setToken(null); setUser(null); setThemeMode('dark'); setActive(null); setFavoriteSongs([]); setCatalogue([]); setSearchResults([]); setQuery('');
+    player.pause(); setToken(null); setUser(null); setThemeMode('dark'); setActive(null); setFavoriteSongs([]); setPlaylists([]); setSelectedPlaylist(null); setPendingSong(null); setCatalogue([]); setSearchResults([]); setQuery('');
   }
 
   if (loading) return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale, alignItems: 'center', justifyContent: 'center' }}><StatusBar barStyle="light-content" /><ActivityIndicator color={c.blush} size="large" /></SafeAreaView>;
@@ -220,12 +304,15 @@ export default function App() {
   const favorites = favoriteSongs.map(song => song.id);
   const visibleSongs = query.trim() ? searchResults : catalogue;
   const props = { colors: c, songs: visibleSongs, favorites, favoriteSongs, query, setQuery, active, playing: playerStatus.playing,
-    play, like, goSearch: () => { setTab('Buscar'); setQuery(''); }, goProfile: () => setTab('Perfil'),
+    play, like, onAddToPlaylist: choosePlaylistForSong, goSearch: () => { setTab('Buscar'); setQuery(''); }, goProfile: () => setTab('Perfil'),
     user, themeMode, onTheme: changeTheme, onLogout: logout };
-  const page = tab === 'Inicio' ? <Home {...props} /> : tab === 'Buscar' ? <Search {...props} /> : tab === 'Favoritos' ? <Favorites {...props} /> : <Profile {...props} />;
-  const nav: Tab[] = ['Inicio', 'Buscar', 'Favoritos', 'Perfil'];
-  const labels = ['Inicio', 'Buscar', 'Me gusta', 'Perfil'];
-  const icons = ['⌂', '⌕', '♡', '○'];
+  const page = tab === 'Inicio' ? <Home {...props} /> : tab === 'Buscar' ? <Search {...props} /> : tab === 'Favoritos' ? <Favorites {...props} /> : tab === 'Playlists'
+    ? <PlaylistsScreen colors={c} playlists={playlists} selectedPlaylist={selectedPlaylist} playlistsBusy={playlistsBusy} favorites={favorites} active={active} playing={playerStatus.playing}
+      onPlay={play} onLike={like} onCreate={createPlaylist} onOpen={openPlaylist} onClosePlaylist={() => setSelectedPlaylist(null)}
+      onDelete={deletePlaylist} onRemoveSong={removeSongFromPlaylist} onGoSearch={() => { setTab('Buscar'); setQuery(''); }} /> : <Profile {...props} />;
+  const nav: Tab[] = ['Inicio', 'Buscar', 'Favoritos', 'Playlists', 'Perfil'];
+  const labels = ['Inicio', 'Buscar', 'Me gusta', 'Playlists', 'Perfil'];
+  const icons = ['⌂', '⌕', '♡', '♫', '○'];
   return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale }}>
     <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
     <View style={{ flex: 1 }}>{page}</View>
@@ -234,8 +321,31 @@ export default function App() {
         <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.pale, fontSize: 12, fontWeight: '700' }}>{active.title}</Text><Text numberOfLines={1} style={{ color: c.blush, fontSize: 10, marginTop: 3 }}>{active.artist} · {playerStatus.playing ? 'Reproduciendo' : 'Pausado'}</Text></View></Pressable>
       <Pressable onPress={() => playerStatus.playing ? player.pause() : active.streamUrl ? player.play() : setPlaybackNotice('Esta pista no tiene una transmisión disponible en Musa.')} accessibilityLabel={playerStatus.playing ? 'Pausar' : 'Reproducir'} style={{ padding: 10 }}><Text style={{ color: c.pale, fontSize: 17 }}>{playerStatus.playing ? 'Ⅱ' : '▶'}</Text></Pressable>
     </View>}
+    <Modal visible={Boolean(pendingSong)} transparent animationType="fade" onRequestClose={() => setPendingSong(null)}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,.55)' }}>
+        <Pressable onPress={() => setPendingSong(null)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} accessibilityLabel="Cerrar selector de playlist" />
+        <View style={{ backgroundColor: c.paper, borderTopLeftRadius: 23, borderTopRightRadius: 23, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 28, maxHeight: '72%' }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+            <Text style={{ color: c.ink, fontSize: 18, fontWeight: '800' }}>Añadir a playlist</Text>
+            <Pressable onPress={() => setPendingSong(null)} hitSlop={10}><Text style={{ color: c.muted, fontSize: 23 }}>×</Text></Pressable>
+          </View>
+          {pendingSong && <Text numberOfLines={1} style={{ color: c.muted, fontSize: 12, marginBottom: 12 }}>{pendingSong.title} · {pendingSong.artist}</Text>}
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {playlists.map(playlist => <Pressable key={playlist.id} onPress={async () => {
+              if (pendingSong) await addSongToPlaylist(playlist.id, pendingSong);
+              setPendingSong(null);
+            }} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderColor: c.line }}>
+              <View style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: c.wine, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.pale, fontSize: 20 }}>♫</Text></View>
+              <View style={{ flex: 1, marginLeft: 12 }}><Text numberOfLines={1} style={{ color: c.ink, fontSize: 13, fontWeight: '700' }}>{playlist.name}</Text><Text style={{ color: c.muted, fontSize: 10, marginTop: 3 }}>{playlist.trackCount} canciones</Text></View>
+              <Text style={{ color: c.berry, fontSize: 20 }}>＋</Text>
+            </Pressable>)}
+          </ScrollView>
+          <Pressable onPress={() => { setPendingSong(null); setTab('Playlists'); }} style={{ alignSelf: 'center', marginTop: 16, padding: 8 }}><Text style={{ color: c.berry, fontSize: 12, fontWeight: '800' }}>Crear nueva playlist</Text></Pressable>
+        </View>
+      </View>
+    </Modal>
     <View style={{ height: 64, backgroundColor: c.paper, borderTopWidth: 1, borderColor: c.line, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
-      {nav.map((item, index) => <Pressable key={item} onPress={() => setTab(item)} style={{ width: '25%', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+      {nav.map((item, index) => <Pressable key={item} onPress={() => setTab(item)} style={{ width: '20%', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
         <Text style={{ color: tab === item ? c.berry : c.muted, fontSize: 21, lineHeight: 25 }}>{icons[index]}</Text>
         <Text style={{ color: tab === item ? c.berry : c.muted, fontSize: 9, fontWeight: tab === item ? '800' : '600', marginTop: 2 }}>{labels[index]}</Text>
       </Pressable>)}

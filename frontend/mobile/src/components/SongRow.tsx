@@ -9,8 +9,9 @@ export function Cover({ song, size = 52, colors }: { song: Song; size?: number; 
   </View>;
 }
 
-export function SongRow({ song, liked, active, playing, onPlay, onLike, colors }: {
+export function SongRow({ song, liked, active, playing, onPlay, onLike, onAdd, onRemove, colors }: {
   song: Song; liked: boolean; active: boolean; playing: boolean; onPlay: () => void; onLike: () => void; colors: Palette;
+  onAdd?: () => void; onRemove?: () => void;
 }) {
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 13 }}>
     <Pressable onPress={onPlay} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11 }}>
@@ -21,6 +22,8 @@ export function SongRow({ song, liked, active, playing, onPlay, onLike, colors }
       </View>
     </Pressable>
     <Pressable onPress={onLike} accessibilityLabel={liked ? 'Quitar de Me gusta' : 'Guardar en Me gusta'}><Text style={{ color: liked ? colors.berry : colors.rose, fontSize: 22 }}>{liked ? '♥' : '♡'}</Text></Pressable>
+    {onAdd && <Pressable onPress={onAdd} accessibilityLabel="Agregar a una playlist" style={{ width: 24, alignItems: 'center' }}><Text style={{ color: colors.berry, fontSize: 20, fontWeight: '700' }}>＋</Text></Pressable>}
+    {onRemove && <Pressable onPress={onRemove} accessibilityLabel="Quitar de la playlist" style={{ width: 24, alignItems: 'center' }}><Text style={{ color: colors.rose, fontSize: 21 }}>×</Text></Pressable>}
     <Pressable onPress={onPlay} style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.wine, fontSize: 11 }}>{active && playing ? 'Ⅱ' : '▶'}</Text></Pressable>
   </View>;
 }

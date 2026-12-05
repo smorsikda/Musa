@@ -236,7 +236,10 @@ async function handler(req, res) {
       const playlistId = decodeURIComponent(playlistMatch[1]);
       const playlist = await pool.query(
         `select p.id, p.name, p.description, p.created_at as "createdAt", p.updated_at as "updatedAt",
-           count(pt.song_id)::int as "trackCount"
+           count(pt.song_id)::int as "trackCount",
+           (select s.artwork_url from playlist_tracks cover
+             join songs s on s.id=cover.song_id
+             where cover.playlist_id=p.id order by cover.position limit 1) as "artworkUrl"
          from playlists p left join playlist_tracks pt on pt.playlist_id=p.id
          where p.id=$1 and p.user_id=$2 group by p.id`, [playlistId, user.id],
       );
