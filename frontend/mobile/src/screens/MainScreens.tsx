@@ -1,7 +1,98 @@
-import React from "react";import{Alert,Pressable,ScrollView,Share,Text,TextInput,View}from"react-native";import{songs as catalogue}from"../songs";import type{Song}from"../songs";import{c}from"../theme";import{Brand}from"../components/Brand";import{Cover,SongRow}from"../components/SongRow";
-type Props={songs:Song[];favorites:string[];query:string;setQuery:(v:string)=>void;active:Song;playing:boolean;play:(v:Song)=>void;like:(v:Song)=>void;goSearch:()=>void;goProfile:()=>void;}
-const heading={color:c.ink,fontSize:17,fontWeight:"800" as const,marginBottom:14};
-export function Home(p:Props){return <ScrollView contentContainerStyle={{padding:22,paddingTop:12}}><View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:24}}><Brand/><Pressable onPress={p.goProfile} style={{width:39,height:39,borderRadius:14,backgroundColor:c.blush,alignItems:"center",justifyContent:"center"}}><Text style={{color:c.wine,fontWeight:"800"}}>R</Text></Pressable></View><Text style={{color:c.rose,fontSize:10,letterSpacing:2,fontWeight:"800"}}>TU ESPACIO MUSICAL</Text><Text style={{color:c.ink,fontSize:29,fontWeight:"800",marginTop:7,marginBottom:20}}>Hola, Rei ✳</Text><Pressable onPress={p.goSearch} style={{backgroundColor:c.wine,minHeight:195,borderRadius:24,padding:21,justifyContent:"space-between",marginBottom:27}}><Text style={{color:c.blush,fontSize:10,letterSpacing:2}}>MUSA TE ACOMPAÑA</Text><Text style={{color:c.paper,fontSize:25,lineHeight:31,fontWeight:"800"}}>Una canción{"\n"}puede cambiarlo todo.</Text><Text style={{color:c.pale,fontSize:12}}>Descubre algo nuevo　↗</Text></Pressable><View style={{flexDirection:"row",justifyContent:"space-between"}}><Text style={heading}>Para tu momento</Text><Pressable onPress={p.goSearch}><Text style={{color:c.berry}}>Ver todo</Text></Pressable></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:12,paddingBottom:24}}>{catalogue.slice(0,4).map((x,i)=><Pressable key={x.id} onPress={()=>p.play(x)} style={{width:132}}><View style={{height:132,borderRadius:18,backgroundColor:x.color,alignItems:"center",justifyContent:"center",marginBottom:8}}><Text style={{color:c.pale,fontSize:56}}>{x.sign}</Text><Text style={{position:"absolute",right:9,bottom:7,color:c.pale,fontSize:10}}>0{i+1}</Text></View><Text numberOfLines={1} style={{color:c.ink,fontWeight:"700"}}>{x.album}</Text><Text style={{color:c.muted,fontSize:11,marginTop:3}}>{x.artist}</Text></Pressable>)}</ScrollView><Text style={heading}>Lo que suena cerca</Text><View style={{backgroundColor:c.paper,borderRadius:16,padding:12,flexDirection:"row",alignItems:"center",gap:10}}><Text style={{color:c.berry,fontWeight:"800",backgroundColor:c.pale,padding:12,borderRadius:12}}>M</Text><View style={{flex:1}}><Text style={{color:c.ink,fontWeight:"700"}}>María escucha</Text><Text style={{color:c.muted,fontSize:11,marginTop:3}}>“Café y sal” · Los Días</Text></View><Cover song={catalogue[1]} size={40}/></View><Text style={{color:c.muted,fontSize:10,marginTop:7}}>Actividad de muestra · Conecta amigos para verla en vivo</Text></ScrollView>}
-export function Search(p:Props){return <ScrollView contentContainerStyle={{padding:22,paddingTop:16}} keyboardShouldPersistTaps="handled"><Text style={{color:c.ink,fontSize:25,fontWeight:"800",marginBottom:23}}>Buscar</Text><Text style={{color:c.muted,marginBottom:12}}>¿Qué quieres escuchar?</Text><TextInput value={p.query} onChangeText={p.setQuery} placeholder="Canción, artista o álbum" placeholderTextColor={c.muted} style={{height:52,paddingHorizontal:15,borderRadius:15,backgroundColor:c.paper,borderWidth:1,borderColor:c.line,color:c.ink,marginBottom:25}}/><Text style={heading}>{p.query?"Resultados":"Recomendaciones"}</Text>{p.songs.length?p.songs.map(x=><SongRow key={x.id} song={x} liked={p.favorites.includes(x.id)} active={p.active.id===x.id} playing={p.playing} onPlay={()=>p.play(x)} onLike={()=>p.like(x)}/>):<Text style={{color:c.muted,textAlign:"center",padding:30}}>No encontramos esa canción. Prueba otro título o artista.</Text>}<Text style={{color:c.muted,fontSize:10}}>Catálogo de muestra · Luego conectaremos una API musical</Text></ScrollView>}
-export function Favorites(p:Props){const list=catalogue.filter(x=>p.favorites.includes(x.id));return <ScrollView contentContainerStyle={{padding:22,paddingTop:16}}><Text style={{color:c.ink,fontSize:25,fontWeight:"800",marginBottom:9}}>Tus favoritos</Text><Text style={{color:c.muted,marginBottom:20}}>Canciones que se quedan contigo.</Text><View style={{backgroundColor:c.wine,borderRadius:20,padding:18,flexDirection:"row",alignItems:"center",gap:15,marginBottom:21}}><Text style={{backgroundColor:c.berry,color:c.pale,fontSize:36,padding:16,borderRadius:20}}>♥</Text><View><Text style={{color:c.blush,fontSize:9,letterSpacing:1.5}}>TU COLECCIÓN</Text><Text style={{color:c.paper,fontSize:18,fontWeight:"800",marginTop:6}}>Hechas para ti</Text></View></View>{list.length?list.map(x=><SongRow key={x.id} song={x} liked active={p.active.id===x.id} playing={p.playing} onPlay={()=>p.play(x)} onLike={()=>p.like(x)}/>):<Text style={{color:c.muted,textAlign:"center",padding:28}}>Aún no hay favoritos. Guarda una canción con el corazón.</Text>}<Pressable onPress={p.goSearch}><Text style={{color:c.berry,marginTop:12}}>Explorar canciones　↗</Text></Pressable></ScrollView>}
-export function Profile(p:Props){async function share(){try{await Share.share({message:"¡Estoy en Musa! Encuéntrame como @rei. Los enlaces de invitación estarán disponibles al conectar las cuentas."})}catch{Alert.alert("No se pudo compartir","Inténtalo de nuevo.")}}return <ScrollView contentContainerStyle={{padding:22,paddingTop:16}}><Text style={{color:c.ink,fontSize:25,fontWeight:"800",marginBottom:25}}>Tu perfil</Text><View style={{alignItems:"center",marginBottom:23}}><Text style={{backgroundColor:c.wine,color:c.pale,fontSize:39,paddingHorizontal:34,paddingVertical:21,borderRadius:30}}>R</Text><Text style={{color:c.ink,fontSize:23,fontWeight:"800",marginTop:12}}>Rei</Text><Text style={{color:c.muted,fontSize:11,marginTop:4}}>@rei · Tu música, a tu manera</Text><Pressable onPress={()=>Alert.alert("Perfil","La edición del perfil llegará en el siguiente paso.")} style={{backgroundColor:c.paper,padding:10,borderRadius:11,marginTop:12}}><Text style={{color:c.wine}}>Editar perfil</Text></Pressable></View><View style={{backgroundColor:c.paper,borderRadius:16,padding:16,flexDirection:"row",justifyContent:"space-around",marginBottom:25}}>{[[String(p.favorites.length),"FAVORITOS"],["0","AMIGOS"],["01","MEZCLA"]].map(([a,b])=><View key={b} style={{alignItems:"center"}}><Text style={{color:c.wine,fontSize:20,fontWeight:"800"}}>{a}</Text><Text style={{color:c.muted,fontSize:8,marginTop:3}}>{b}</Text></View>)}</View><Text style={heading}>Tu rincón social</Text><View style={{backgroundColor:c.paper,borderRadius:18,padding:17}}><Text style={{color:c.ink,fontSize:15,fontWeight:"800"}}>La música se disfruta en compañía</Text><Text style={{color:c.muted,fontSize:12,marginTop:7}}>Invita a tus amigos y descubre qué están escuchando.</Text><Pressable onPress={share} style={{backgroundColor:c.wine,padding:12,borderRadius:12,alignSelf:"flex-start",marginTop:13}}><Text style={{color:c.paper,fontSize:11,fontWeight:"700"}}>Compartir perfil　↗</Text></Pressable><Text style={{color:c.muted,fontSize:10,marginTop:8}}>Enlaces personales disponibles al conectar las cuentas.</Text></View></ScrollView>}
+import React, { useState } from 'react';
+import { Pressable, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native';
+import type { Song } from '../songs';
+import type { Palette, ThemeMode } from '../theme';
+import { Brand } from '../components/Brand';
+import { SongRow } from '../components/SongRow';
+
+export type AuthInput = { displayName?: string; username?: string; email: string; password: string };
+type AuthProps = { colors: Palette; mode: 'login' | 'register'; setMode: (v: 'login' | 'register') => void; onSubmit: (v: AuthInput) => Promise<void>; busy: boolean; error: string };
+export function AuthScreen({ colors: c, mode, setMode, onSubmit, busy, error }: AuthProps) {
+  const [displayName, setDisplayName] = useState(''); const [username, setUsername] = useState('');
+  const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
+  const register = mode === 'register';
+  const field = { height: 54, paddingHorizontal: 16, borderRadius: 14, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, color: c.ink, marginBottom: 12, fontSize: 15 } as const;
+  return <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 26, paddingVertical: 36, backgroundColor: c.pale }} keyboardShouldPersistTaps="handled">
+    <View style={{ marginBottom: 42 }}><Brand colors={c} /><View style={{ width: 42, height: 3, backgroundColor: c.rose, marginTop: 28, borderRadius: 3 }} />
+      <Text style={{ color: c.ink, fontSize: 32, lineHeight: 38, fontWeight: '800', marginTop: 17 }}>{register ? 'Tu música empieza aquí.' : 'Vuelve a tu música.'}</Text>
+      <Text style={{ color: c.muted, fontSize: 14, marginTop: 10, lineHeight: 21 }}>{register ? 'Crea tu cuenta y guarda lo que te mueve.' : 'Inicia sesión para seguir escuchando.'}</Text>
+    </View>
+    {register && <><TextInput value={displayName} onChangeText={setDisplayName} placeholder="Nombre" placeholderTextColor={c.muted} style={field} autoCapitalize="words" />
+      <TextInput value={username} onChangeText={setUsername} placeholder="Nombre de usuario" placeholderTextColor={c.muted} style={field} autoCapitalize="none" /></>}
+    <TextInput value={email} onChangeText={setEmail} placeholder="Correo electrónico" placeholderTextColor={c.muted} style={field} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+    <TextInput value={password} onChangeText={setPassword} placeholder="Contraseña (mínimo 8 caracteres)" placeholderTextColor={c.muted} style={field} secureTextEntry autoComplete={register ? 'new-password' : 'current-password'} />
+    {!!error && <Text accessibilityRole="alert" style={{ color: c.danger, marginBottom: 13, fontSize: 13 }}>{error}</Text>}
+    <Pressable disabled={busy} onPress={() => onSubmit({ displayName, username, email, password })} style={{ height: 54, borderRadius: 15, backgroundColor: c.wine, alignItems: 'center', justifyContent: 'center', opacity: busy ? .65 : 1, marginTop: 4 }}>
+      <Text style={{ color: c.pale, fontWeight: '800', fontSize: 15 }}>{busy ? 'Un momento…' : register ? 'Crear cuenta' : 'Iniciar sesión'}</Text>
+    </Pressable>
+    <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 21 }}><Text style={{ color: c.muted, fontSize: 13 }}>{register ? '¿Ya tienes cuenta? ' : '¿Primera vez en Musa? '}</Text>
+      <Pressable onPress={() => setMode(register ? 'login' : 'register')}><Text style={{ color: c.berry, fontSize: 13, fontWeight: '800' }}>{register ? 'Inicia sesión' : 'Regístrate'}</Text></Pressable></View>
+  </ScrollView>;
+}
+
+type User = { displayName: string; username: string; email: string; themeMode: ThemeMode };
+type Props = { colors: Palette; songs: Song[]; favorites: string[]; favoriteSongs: Song[]; query: string; setQuery: (v: string) => void; active: Song | null; playing: boolean; play: (v: Song) => void; like: (v: Song) => void; goSearch: () => void; goProfile: () => void; user: User; themeMode: ThemeMode; onTheme: (v: ThemeMode) => void; onLogout: () => void };
+const titleStyle = (c: Palette) => ({ color: c.ink, fontSize: 18, fontWeight: '800' as const, marginBottom: 14 });
+
+export function Home(p: Props) { const c = p.colors;
+  return <ScrollView contentContainerStyle={{ padding: 22, paddingTop: 12 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}><Brand colors={c} />
+      <Pressable onPress={p.goProfile} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.blush, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.ink, fontWeight: '800', fontSize: 15 }}>{p.user.displayName.slice(0, 1).toUpperCase()}</Text></Pressable></View>
+    <Text style={{ color: c.rose, fontSize: 10, letterSpacing: 2, fontWeight: '800' }}>TU ESPACIO MUSICAL</Text>
+    <Text style={{ color: c.ink, fontSize: 28, fontWeight: '800', marginTop: 7, marginBottom: 20 }}>Hola, {p.user.displayName}</Text>
+    <Pressable onPress={p.goSearch} style={{ backgroundColor: c.wine, minHeight: 185, borderRadius: 24, padding: 21, justifyContent: 'space-between', marginBottom: 27 }}>
+      <Text style={{ color: c.blush, fontSize: 10, letterSpacing: 2, fontWeight: '700' }}>MUSA · ESCUCHA ALGO NUEVO</Text>
+      <Text style={{ color: c.pale, fontSize: 25, lineHeight: 31, fontWeight: '800' }}>Encuentra la canción{"\n"}que va contigo.</Text>
+      <Text style={{ color: c.blush, fontSize: 12 }}>Buscar música　›</Text>
+    </Pressable>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={titleStyle(c)}>Recomendaciones</Text><Pressable onPress={p.goSearch}><Text style={{ color: c.berry }}>Ver todo ›</Text></Pressable></View>
+    {p.songs.slice(0, 5).map(x => <SongRow key={x.id} song={x} colors={c} liked={p.favorites.includes(x.id)} active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} />)}
+    {!p.songs.length && <Text style={{ color: c.muted, marginVertical: 12 }}>Busca un artista o una canción para empezar.</Text>}
+    <Text style={{ color: c.muted, fontSize: 10, marginTop: 8 }}>Los avances musicales son proporcionados por Apple.</Text>
+  </ScrollView>;
+}
+
+export function Search(p: Props) { const c = p.colors;
+  return <ScrollView contentContainerStyle={{ padding: 22, paddingTop: 18 }} keyboardShouldPersistTaps="handled">
+    <Text style={{ color: c.ink, fontSize: 28, fontWeight: '800', marginBottom: 20 }}>Buscar</Text>
+    <TextInput value={p.query} onChangeText={p.setQuery} placeholder="Canción, artista o álbum" placeholderTextColor={c.muted}
+      style={{ height: 52, paddingHorizontal: 16, borderRadius: 15, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, color: c.ink, marginBottom: 24 }} returnKeyType="search" />
+    <Text style={titleStyle(c)}>{p.query ? 'Resultados' : 'Tendencias'}</Text>
+    {p.songs.length ? p.songs.map(x => <SongRow key={x.id} song={x} colors={c} liked={p.favorites.includes(x.id)} active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} />)
+      : <Text style={{ color: c.muted, textAlign: 'center', paddingVertical: 28 }}>{p.query ? 'No encontramos resultados. Prueba con otro artista.' : 'Escribe el nombre de un artista o una canción.'}</Text>}
+    <Text style={{ color: c.muted, fontSize: 10, marginTop: 12, lineHeight: 16 }}>Reproducción de avances promocionales. Usa “Abrir en Apple Music” para escuchar la canción completa allí.</Text>
+  </ScrollView>;
+}
+
+export function Favorites(p: Props) { const c = p.colors;
+  return <ScrollView contentContainerStyle={{ padding: 22, paddingTop: 18 }}>
+    <Text style={{ color: c.ink, fontSize: 27, fontWeight: '800', marginBottom: 7 }}>Tus Me gusta</Text><Text style={{ color: c.muted, marginBottom: 21 }}>La música que quieres tener cerca.</Text>
+    <View style={{ backgroundColor: c.wine, borderRadius: 19, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 15, marginBottom: 22 }}>
+      <View style={{ backgroundColor: c.berry, width: 58, height: 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.pale, fontSize: 30 }}>♥</Text></View>
+      <View><Text style={{ color: c.blush, fontSize: 9, letterSpacing: 1.5 }}>TU COLECCIÓN</Text><Text style={{ color: c.pale, fontSize: 18, fontWeight: '800', marginTop: 6 }}>{p.favoriteSongs.length} canciones</Text></View>
+    </View>
+    {p.favoriteSongs.length ? p.favoriteSongs.map(x => <SongRow key={x.id} song={x} colors={c} liked active={p.active?.id === x.id} playing={p.playing} onPlay={() => p.play(x)} onLike={() => p.like(x)} />)
+      : <Text style={{ color: c.muted, textAlign: 'center', padding: 25 }}>Guarda canciones con el corazón y aparecerán aquí.</Text>}
+    <Pressable onPress={p.goSearch}><Text style={{ color: c.berry, marginTop: 14 }}>Explorar canciones　›</Text></Pressable>
+  </ScrollView>;
+}
+
+export function Profile(p: Props) { const c = p.colors; const [shareError, setShareError] = useState(false);
+  async function share() { try { await Share.share({ message: 'Encuéntrame en Musa como @' + p.user.username + '.' }); } catch { setShareError(true); } }
+  return <ScrollView contentContainerStyle={{ padding: 22, paddingTop: 18 }}>
+    <Text style={{ color: c.ink, fontSize: 27, fontWeight: '800', marginBottom: 26 }}>Tu perfil</Text>
+    <View style={{ alignItems: 'center', marginBottom: 24 }}><View style={{ width: 82, height: 82, borderRadius: 27, backgroundColor: c.wine, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.pale, fontSize: 33, fontWeight: '800' }}>{p.user.displayName.slice(0, 1).toUpperCase()}</Text></View>
+      <Text style={{ color: c.ink, fontSize: 23, fontWeight: '800', marginTop: 12 }}>{p.user.displayName}</Text><Text style={{ color: c.muted, fontSize: 12, marginTop: 4 }}>@{p.user.username} · {p.user.email}</Text></View>
+    <View style={{ backgroundColor: c.paper, borderRadius: 17, padding: 17, marginBottom: 24 }}>
+      <Text style={{ color: c.ink, fontSize: 15, fontWeight: '800' }}>Apariencia</Text><Text style={{ color: c.muted, fontSize: 12, marginTop: 5 }}>Elige cómo quieres ver Musa.</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 15 }}><View><Text style={{ color: c.ink, fontWeight: '700' }}>{p.themeMode === 'dark' ? 'Modo oscuro' : 'Modo claro'}</Text><Text style={{ color: c.muted, fontSize: 11, marginTop: 3 }}>Paleta Musa · {p.themeMode === 'dark' ? '#270F18' : '#F0DDE0'}</Text></View>
+        <Switch value={p.themeMode === 'dark'} onValueChange={v => p.onTheme(v ? 'dark' : 'light')} trackColor={{ false: c.line, true: c.berry }} thumbColor={p.themeMode === 'dark' ? c.pale : c.paper} accessibilityLabel="Cambiar modo oscuro" /></View>
+    </View>
+    <View style={{ backgroundColor: c.paper, borderRadius: 17, padding: 17, marginBottom: 22 }}><Text style={{ color: c.ink, fontSize: 15, fontWeight: '800' }}>Comparte tu perfil</Text>
+      <Text style={{ color: c.muted, fontSize: 12, marginTop: 6 }}>Invita a tus amistades a encontrarte en Musa.</Text>
+      <Pressable onPress={share} style={{ backgroundColor: c.wine, paddingHorizontal: 15, paddingVertical: 12, borderRadius: 12, alignSelf: 'flex-start', marginTop: 14 }}><Text style={{ color: c.pale, fontSize: 12, fontWeight: '700' }}>Compartir perfil　↗</Text></Pressable>
+      {shareError && <Text style={{ color: c.danger, marginTop: 8 }}>No se pudo compartir. Inténtalo de nuevo.</Text>}
+    </View>
+    <Pressable onPress={p.onLogout} style={{ borderWidth: 1, borderColor: c.line, borderRadius: 13, padding: 14, alignItems: 'center', marginBottom: 20 }}><Text style={{ color: c.berry, fontWeight: '800' }}>Cerrar sesión</Text></Pressable>
+  </ScrollView>;
+}

@@ -1,1 +1,208 @@
-import{createServer}from"node:http";const port=Number(process.env.PORT||4000);const songs=[{id:"luna",title:"Luna de abril",artist:"Nora Sol",album:"Jardín nocturno"},{id:"cafe",title:"Café y sal",artist:"Los Días",album:"Pequeños mapas"},{id:"bruma",title:"Bruma",artist:"Milo Mar",album:"Casa abierta"},{id:"flor",title:"Una flor más",artist:"Clara Luz",album:"Lo que vuelve"},{id:"sol",title:"Cerca del sol",artist:"Río lento",album:"Kilómetros"}];let playback={userId:"demo-rei",songId:null,updatedAt:null};createServer((req,res)=>{res.setHeader("Access-Control-Allow-Origin","*");res.setHeader("Access-Control-Allow-Methods","GET,POST,OPTIONS");res.setHeader("Access-Control-Allow-Headers","Content-Type");res.setHeader("Content-Type","application/json; charset=utf-8");if(req.method==="OPTIONS"){res.writeHead(204);return res.end()}const u=new URL(req.url||"/","http://localhost");if(req.method==="GET"&&u.pathname==="/health"){res.writeHead(200);return res.end(JSON.stringify({ok:true,service:"musa-api"}))}if(req.method==="GET"&&u.pathname==="/api/songs"){const q=(u.searchParams.get("q")||"").toLowerCase();res.writeHead(200);return res.end(JSON.stringify({songs:songs.filter(x=>(x.title+" "+x.artist+" "+x.album).toLowerCase().includes(q))}))}if(req.method==="GET"&&u.pathname==="/api/playback"){res.writeHead(200);return res.end(JSON.stringify(playback))}if(req.method==="POST"&&u.pathname==="/api/playback"){let body="";req.on("data",x=>body+=x);req.on("end",()=>{try{const x=JSON.parse(body||"{}");playback={userId:String(x.userId||"demo-rei"),songId:x.songId?String(x.songId):null,updatedAt:new Date().toISOString()};res.writeHead(200);res.end(JSON.stringify(playback))}catch{res.writeHead(400);res.end(JSON.stringify({error:"Invalid JSON"}))}});return}res.writeHead(404);res.end(JSON.stringify({error:"Not found"}))}).listen(port,"0.0.0.0",()=>console.log("Musa API en puerto "+port));
+import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { createServer } from 'node:http';
+import { promisify } from 'node:util';
+import pg from 'pg';
+
+const { Pool } = pg;
+const scrypt = promisify(scryptCallback);
+const pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://musa:musa_dev_password@localhost:5432/musa' });
+const port = Number(process.env.PORT || 4000);
+const SESSION_DAYS = 30;
+
+function send(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(body));
+}
+
+async function body(req) {
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 16_384) throw Object.assign(new Error('La solicitud es demasiado grande.'), { status: 413 });
+  }
+  try { return JSON.parse(raw || '{}'); }
+  catch { throw Object.assign(new Error('El formato enviado no es válido.'), { status: 400 }); }
+}
+
+function tokenHash(token) { return createHash('sha256').update(token).digest('hex'); }
+
+async function hashPassword(password) {
+  const salt = randomBytes(16);
+  const derived = await scrypt(password, salt, 64);
+  return `${salt.toString('hex')}:${derived.toString('hex')}`;
+}
+
+async function verifyPassword(password, stored) {
+  if (!stored?.includes(':')) return false;
+  const [saltHex, hashHex] = stored.split(':');
+  const expected = Buffer.from(hashHex, 'hex');
+  const actual = await scrypt(password, Buffer.from(saltHex, 'hex'), expected.length);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+async function createSession(userId) {
+  const token = randomBytes(32).toString('base64url');
+  await pool.query(
+    `insert into sessions(user_id, token_hash, expires_at) values($1, $2, now() + ($3 * interval '1 day'))`,
+    [userId, tokenHash(token), SESSION_DAYS],
+  );
+  return token;
+}
+
+async function currentUser(req) {
+  const token = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token) return null;
+  const result = await pool.query(
+    `select p.id, p.username, p.display_name as "displayName", p.email, p.theme_mode as "themeMode"
+     from sessions s join profiles p on p.id=s.user_id
+     where s.token_hash=$1 and s.expires_at > now()`,
+    [tokenHash(token)],
+  );
+  return result.rows[0] || null;
+}
+
+async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', process.env.CORS_ORIGIN || '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,PATCH,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+
+  const url = new URL(req.url || '/', 'http://localhost');
+  try {
+    if (req.method === 'GET' && url.pathname === '/health') {
+      await pool.query('select 1');
+      return send(res, 200, { ok: true, service: 'musa-api', database: 'connected' });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/auth/register') {
+      const input = await body(req);
+      const displayName = String(input.displayName || '').trim();
+      const username = String(input.username || '').trim().toLowerCase().replace(/^@/, '');
+      const email = String(input.email || '').trim().toLowerCase();
+      const password = String(input.password || '');
+      if (displayName.length < 2 || displayName.length > 60) return send(res, 400, { error: 'Escribe un nombre de 2 a 60 caracteres.' });
+      if (!/^[a-z0-9_]{3,24}$/.test(username)) return send(res, 400, { error: 'El usuario debe tener 3–24 letras, números o guiones bajos.' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return send(res, 400, { error: 'Escribe un correo válido.' });
+      if (password.length < 8 || password.length > 128) return send(res, 400, { error: 'La contraseña debe tener entre 8 y 128 caracteres.' });
+      const passwordHash = await hashPassword(password);
+      const inserted = await pool.query(
+        `insert into profiles(username, display_name, email, password_hash, theme_mode)
+         values($1, $2, $3, $4, 'dark')
+         returning id, username, display_name as "displayName", email, theme_mode as "themeMode"`,
+        [username, displayName, email, passwordHash],
+      );
+      const user = inserted.rows[0];
+      const token = await createSession(user.id);
+      return send(res, 201, { token, user });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/auth/login') {
+      const input = await body(req);
+      const email = String(input.email || '').trim().toLowerCase();
+      const result = await pool.query(
+        `select id, username, display_name as "displayName", email, theme_mode as "themeMode", password_hash
+         from profiles where email=$1`, [email],
+      );
+      const row = result.rows[0];
+      if (!row || !(await verifyPassword(String(input.password || ''), row.password_hash))) {
+        return send(res, 401, { error: 'Correo o contraseña incorrectos.' });
+      }
+      const { password_hash: _passwordHash, ...user } = row;
+      const token = await createSession(user.id);
+      return send(res, 200, { token, user });
+    }
+
+    const user = await currentUser(req);
+    if (!user) return send(res, 401, { error: 'Inicia sesión para continuar.' });
+
+    if (req.method === 'GET' && url.pathname === '/api/auth/me') return send(res, 200, { user });
+    if (req.method === 'POST' && url.pathname === '/api/auth/logout') {
+      const token = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+      await pool.query('delete from sessions where token_hash=$1', [tokenHash(token)]);
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === 'PATCH' && url.pathname === '/api/me/theme') {
+      const input = await body(req);
+      if (!['light', 'dark'].includes(input.themeMode)) return send(res, 400, { error: 'El tema debe ser light o dark.' });
+      const result = await pool.query(
+        `update profiles set theme_mode=$1 where id=$2
+         returning id, username, display_name as "displayName", email, theme_mode as "themeMode"`,
+        [input.themeMode, user.id],
+      );
+      return send(res, 200, { user: result.rows[0] });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/songs') {
+      const term = String(url.searchParams.get('q') || '').trim().slice(0, 100);
+      {
+        try {
+          const endpoint = new URL('https://itunes.apple.com/search');
+          endpoint.searchParams.set('term', term || 'popular music');
+          endpoint.searchParams.set('entity', 'song');
+          endpoint.searchParams.set('limit', '30');
+          endpoint.searchParams.set('country', 'US');
+          const response = await fetch(endpoint, { signal: AbortSignal.timeout(8000) });
+          if (response.ok) {
+            const data = await response.json();
+            const tracks = (data.results || []).filter(x => x.trackId && x.trackName && x.artistName);
+            for (const track of tracks) {
+              await pool.query(
+                `insert into songs(id,title,artist,album,artwork_url,preview_url,track_url,provider,provider_song_id)
+                 values($1,$2,$3,$4,$5,$6,$7,'apple',$8)
+                 on conflict(id) do update set title=excluded.title,artist=excluded.artist,album=excluded.album,
+                   artwork_url=excluded.artwork_url,preview_url=excluded.preview_url,track_url=excluded.track_url`,
+                ['apple-' + track.trackId, track.trackName, track.artistName, track.collectionName || '',
+                  track.artworkUrl100?.replace(/\d+x\d+bb/, '600x600bb') || track.artworkUrl100 || null,
+                  track.previewUrl?.replace(/^http:/, 'https:') || null, track.trackViewUrl || null, String(track.trackId)],
+              );
+            }
+            return send(res, 200, { songs: tracks.map(track => ({
+              id: 'apple-' + track.trackId, title: track.trackName, artist: track.artistName,
+              album: track.collectionName || '', artworkUrl: track.artworkUrl100?.replace(/\d+x\d+bb/, '600x600bb') || track.artworkUrl100 || null,
+              previewUrl: track.previewUrl?.replace(/^http:/, 'https:') || null, trackUrl: track.trackViewUrl || null,
+            })) });
+          }
+        } catch (error) { console.warn('Apple search unavailable; using saved catalog:', error.message); }
+      }
+      const q = `%${term}%`;
+      const result = await pool.query(
+        `select id, title, artist, album, artwork_url as "artworkUrl", preview_url as "previewUrl", track_url as "trackUrl" from songs
+         where title ilike $1 or artist ilike $1 or coalesce(album,'') ilike $1
+         order by title limit 60`, [q],
+      );
+      return send(res, 200, { songs: result.rows });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/me/favorites') {
+      const result = await pool.query(
+        `select s.id, s.title, s.artist, s.album, s.artwork_url as "artworkUrl", s.preview_url as "previewUrl", s.track_url as "trackUrl" from favorites f
+         join songs s on s.id=f.song_id where f.user_id=$1 order by f.created_at desc`, [user.id],
+      );
+      return send(res, 200, { songs: result.rows });
+    }
+    const favoriteMatch = url.pathname.match(/^\/api\/me\/favorites\/([^/]+)$/);
+    if (favoriteMatch && req.method === 'POST') {
+      const result = await pool.query(
+        `insert into favorites(user_id,song_id) select $1,id from songs where id=$2
+         on conflict do nothing returning song_id`, [user.id, decodeURIComponent(favoriteMatch[1])],
+      );
+      if (!result.rowCount) {
+        const exists = await pool.query('select 1 from songs where id=$1', [decodeURIComponent(favoriteMatch[1])]);
+        if (!exists.rowCount) return send(res, 404, { error: 'No encontramos esa canción.' });
+      }
+      return send(res, 200, { ok: true });
+    }
+    if (favoriteMatch && req.method === 'DELETE') {
+      await pool.query('delete from favorites where user_id=$1 and song_id=$2', [user.id, decodeURIComponent(favoriteMatch[1])]);
+      return send(res, 200, { ok: true });
+    }
+    return send(res, 404, { error: 'No encontramos esta ruta.' });
+  } catch (error) {
+    if (error.status) return send(res, error.status, { error: error.message });
+    if (error.code === '23505') return send(res, 409, { error: 'Ese correo o nombre de usuario ya está registrado.' });
+    console.error(error);
+    return send(res, 500, { error: 'Ocurrió un problema. Inténtalo de nuevo.' });
+  }
+}
+
+const server = createServer(handler);
+server.listen(port, '0.0.0.0', () => console.log(`Musa API en puerto ${port}`));
+server.on('close', () => pool.end());

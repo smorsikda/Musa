@@ -6,19 +6,22 @@
         "backgroundColor": "#49202D"
       }
     },
-    "backgroundColor": "#F0DDE0",
+    "backgroundColor": "#270F18",
     "orientation": "portrait",
     "ios": {
       "supportsTablet": true
     },
     "name": "Musa",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "scheme": "musa",
     "version": "1.0.0",
     "slug": "musa",
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "plugins": [
+      "expo-audio"
+    ]
   }
 }
