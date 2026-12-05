@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/musa-banner.svg" alt="Musa — música que conecta" width="100%" />
   <h3>Tu música cuenta una historia. Compártela.</h3>
-  <p>Busca música, reproduce avances, guarda tus favoritas y personaliza tu espacio.</p>
+  <p>Busca música, escucha pistas completas, guarda tus favoritas y personaliza tu espacio.</p>
   <img src="https://img.shields.io/badge/Expo-React_Native-713747?logo=expo&logoColor=white" alt="Expo y React Native" />
   <img src="https://img.shields.io/badge/TypeScript-App_móvil-49202D?logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Node.js-API-A05F70?logo=nodedotjs&logoColor=white" alt="Node.js" />
@@ -21,14 +21,14 @@ Hecha para iOS y Android con una identidad propia en tonos ciruela y rosa.
 | | Función | Qué puedes hacer |
 |:--:|---|---|
 | 🏠 | **Inicio** | Explorar una portada musical con recomendaciones y actividad. |
-| 🔎 | **Buscar** | Buscar artistas y canciones del catálogo de Apple Music. |
+| 🔎 | **Buscar** | Buscar artistas y canciones disponibles en el catálogo abierto de Audius. |
 | 💗 | **Me gusta** | Guardar canciones en una colección personal y persistente. |
 | 👤 | **Perfil** | Cuenta Musa, apariencia clara/oscura y compartir perfil. |
 | ▶️ | **Reproductor** | Pantalla completa con progreso en vivo, tiempo transcurrido, pausa y navegación. |
 | 🔗 | **Amigos** | Preparado en el modelo de datos; falta conectar cuentas e invitaciones. |
 | 📡 | **En vivo** | La actividad entre amigos está en la hoja de ruta. |
 
-> **Alcance actual:** registro e inicio de sesión con PostgreSQL, búsqueda musical externa y favoritos persistentes por cuenta. Musa reproduce avances promocionales disponibles y enlaza al servicio musical para escuchar la canción completa. La reproducción completa requiere integrar un servicio autorizado y sus credenciales.
+> **Reproducción:** cada persona usa su propia cuenta Musa; no necesita una cuenta de Apple Music, Spotify ni Audius para escuchar desde Musa. La app busca y reproduce pistas completas disponibles mediante Audius. El catálogo es el contenido autorizado y accesible desde ese proveedor, por lo que no incluye necesariamente todos los lanzamientos comerciales. Para ofrecer cualquier canción de los grandes catálogos, Musa tendría que conseguir licencias directas de los titulares de derechos.
 
 ## 🎨 Una identidad hecha para la música
 
@@ -51,6 +51,8 @@ Escanea el QR con Expo Go en tu teléfono. En iPhone, inicia sesión en Expo Go 
 
 La API queda en el puerto <code>4000</code> y PostgreSQL en el <code>5432</code>. Las credenciales de Compose son solo para desarrollo local. <code>npm run db:down</code> detiene los servicios y conserva los datos.
 
+La búsqueda y transmisión usan el catálogo disponible en Audius. No hace falta crear una cuenta allí ni configurar una clave para empezar; <code>AUDIUS_API_KEY</code> queda como opción para aumentar los límites de lectura.
+
 ## 🧭 Cómo está organizado
 
 <pre><code>Musa/
@@ -72,7 +74,7 @@ La API queda en el puerto <code>4000</code> y PostgreSQL en el <code>5432</code>
     <li>App: React Native, Expo y TypeScript.</li>
     <li>API: Node.js con HTTP nativo.</li>
     <li>Datos: PostgreSQL en Docker con perfiles, sesiones y favoritos.</li>
-    <li>Catálogo y avances: iTunes Search API de Apple; la reproducción completa requiere autorización del proveedor musical.</li>
+    <li>Catálogo y reproducción: API de Audius para buscar y transmitir pistas completas disponibles; la cuenta de escucha sigue siendo la cuenta propia de Musa.</li>
   </ul>
 </details>
 
@@ -80,13 +82,13 @@ La API queda en el puerto <code>4000</code> y PostgreSQL en el <code>5432</code>
 
 - [x] Primera interfaz navegable y marca Musa.
 - [x] Registro, inicio de sesión y sesiones persistentes.
-- [x] Buscar canciones y artistas, escuchar avances y abrir en Apple Music.
+- [x] Buscar canciones y artistas, y reproducir pistas completas del catálogo disponible en Audius.
 - [x] Reproductor de pantalla completa con barra de progreso y controles de audio.
 - [x] Favoritos persistentes y apariencia clara/oscura por cuenta.
 - [x] PostgreSQL y API con Docker Compose.
 - [ ] Crear invitaciones y solicitudes de amistad.
 - [ ] Mostrar en tiempo real lo que escuchan tus amigos.
-- [ ] Integrar un servicio autorizado para la música.
+- [ ] Ampliar el catálogo con acuerdos directos de licencia para lanzamientos comerciales.
 
 ## 🌱 Cómo trabajamos
 

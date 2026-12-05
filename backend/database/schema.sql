@@ -33,11 +33,13 @@ create table if not exists songs (
   album text,
   artwork_url text,
   preview_url text,
+  stream_url text,
   track_url text,
   provider text,
   provider_song_id text
 );
 alter table songs add column if not exists preview_url text;
+alter table songs add column if not exists stream_url text;
 alter table songs add column if not exists track_url text;
 create table if not exists favorites (
   user_id uuid not null references profiles(id) on delete cascade,
@@ -66,11 +68,3 @@ create table if not exists listening_status (
   is_listening boolean not null default false,
   updated_at timestamptz not null default now()
 );
-
-insert into songs(id,title,artist,album,provider) values
-  ('luna','Luna de abril','Nora Sol','Jardín nocturno','musa-demo'),
-  ('cafe','Café y sal','Los Días','Pequeños mapas','musa-demo'),
-  ('bruma','Bruma','Milo Mar','Casa abierta','musa-demo'),
-  ('flor','Una flor más','Clara Luz','Lo que vuelve','musa-demo'),
-  ('sol','Cerca del sol','Río lento','Kilómetros','musa-demo')
-on conflict (id) do update set title=excluded.title, artist=excluded.artist, album=excluded.album;

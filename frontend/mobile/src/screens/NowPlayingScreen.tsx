@@ -91,7 +91,7 @@ export function NowPlayingScreen({ song, queue, colors: c, status, liked, notice
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22 }}>
         <Pressable onPress={() => setQueueOpen(v => !v)} accessibilityLabel="Ver cola"><Text style={{ color: c.blush, fontSize: 19 }}>▤</Text></Pressable>
-        {song.trackUrl ? <Pressable onPress={() => Linking.openURL(song.trackUrl!)} style={{ backgroundColor: 'rgba(240,221,224,.12)', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8 }}><Text style={{ color: c.pale, fontSize: 10, fontWeight: '700' }}>ABRIR EN APPLE MUSIC ↗</Text></Pressable> : <View />}
+        {song.trackUrl ? <Pressable onPress={() => Linking.openURL(song.trackUrl!)} style={{ backgroundColor: 'rgba(240,221,224,.12)', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8 }}><Text style={{ color: c.pale, fontSize: 10, fontWeight: '700' }}>FUENTE: AUDIUS ↗</Text></Pressable> : <View />}
         <Pressable onPress={shareSong} accessibilityLabel="Compartir canción"><Text style={{ color: c.blush, fontSize: 20 }}>↑</Text></Pressable>
       </View>
 

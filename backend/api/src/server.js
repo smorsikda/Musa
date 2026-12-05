@@ -8,6 +8,7 @@ const scrypt = promisify(scryptCallback);
 const pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://musa:musa_dev_password@localhost:5432/musa' });
 const port = Number(process.env.PORT || 4000);
 const SESSION_DAYS = 30;
+const AUDIUS_API = 'https://api.audius.co/v1';
 
 function send(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -25,6 +26,52 @@ async function body(req) {
 }
 
 function tokenHash(token) { return createHash('sha256').update(token).digest('hex'); }
+
+async function audiusRequest(path) {
+  const headers = process.env.AUDIUS_API_KEY ? { 'x-api-key': process.env.AUDIUS_API_KEY } : {};
+  const response = await fetch(AUDIUS_API + path, { headers, signal: AbortSignal.timeout(10000) });
+  if (!response.ok) throw new Error(`Audius respondió con estado ${response.status}.`);
+  const payload = await response.json();
+  if (!Array.isArray(payload.data)) throw new Error('Audius devolvió una respuesta inesperada.');
+  return payload.data;
+}
+
+function mapAudiusTrack(track) {
+  const id = String(track.id || '');
+  if (!id || !track.title) return null;
+  const artwork = track.artwork || track.cover_art || {};
+  const artworkUrl = typeof artwork === 'string'
+    ? artwork
+    : artwork['1000x1000'] || artwork['480x480'] || artwork['150x150'] || null;
+  const permalink = track.permalink || '';
+  const trackUrl = permalink.startsWith('http')
+    ? permalink
+    : permalink ? `https://audius.co${permalink.startsWith('/') ? '' : '/'}${permalink}` : `https://audius.co/track/${encodeURIComponent(id)}`;
+  return {
+    id: `audius-${id}`,
+    title: String(track.title),
+    artist: String(track.user?.name || track.user?.handle || track.artist || 'Artista de Audius'),
+    album: String(track.album?.title || track.album_name || track.genre || ''),
+    artworkUrl,
+    streamUrl: `${AUDIUS_API}/tracks/${encodeURIComponent(id)}/stream`,
+    trackUrl,
+    providerSongId: id,
+  };
+}
+
+async function saveAudiusTracks(tracks) {
+  const songs = tracks.map(mapAudiusTrack).filter(Boolean);
+  for (const song of songs) {
+    await pool.query(
+      `insert into songs(id,title,artist,album,artwork_url,stream_url,track_url,provider,provider_song_id)
+       values($1,$2,$3,$4,$5,$6,$7,'audius',$8)
+       on conflict(id) do update set title=excluded.title,artist=excluded.artist,album=excluded.album,
+         artwork_url=excluded.artwork_url,stream_url=excluded.stream_url,track_url=excluded.track_url`,
+      [song.id, song.title, song.artist, song.album, song.artworkUrl, song.streamUrl, song.trackUrl, song.providerSongId],
+    );
+  }
+  return songs;
+}
 
 async function hashPassword(password) {
   const salt = randomBytes(16);
@@ -135,45 +182,25 @@ async function handler(req, res) {
       const term = String(url.searchParams.get('q') || '').trim().slice(0, 100);
       {
         try {
-          const endpoint = new URL('https://itunes.apple.com/search');
-          endpoint.searchParams.set('term', term || 'popular music');
-          endpoint.searchParams.set('entity', 'song');
-          endpoint.searchParams.set('limit', '30');
-          endpoint.searchParams.set('country', 'US');
-          const response = await fetch(endpoint, { signal: AbortSignal.timeout(8000) });
-          if (response.ok) {
-            const data = await response.json();
-            const tracks = (data.results || []).filter(x => x.trackId && x.trackName && x.artistName);
-            for (const track of tracks) {
-              await pool.query(
-                `insert into songs(id,title,artist,album,artwork_url,preview_url,track_url,provider,provider_song_id)
-                 values($1,$2,$3,$4,$5,$6,$7,'apple',$8)
-                 on conflict(id) do update set title=excluded.title,artist=excluded.artist,album=excluded.album,
-                   artwork_url=excluded.artwork_url,preview_url=excluded.preview_url,track_url=excluded.track_url`,
-                ['apple-' + track.trackId, track.trackName, track.artistName, track.collectionName || '',
-                  track.artworkUrl100?.replace(/\d+x\d+bb/, '600x600bb') || track.artworkUrl100 || null,
-                  track.previewUrl?.replace(/^http:/, 'https:') || null, track.trackViewUrl || null, String(track.trackId)],
-              );
-            }
-            return send(res, 200, { songs: tracks.map(track => ({
-              id: 'apple-' + track.trackId, title: track.trackName, artist: track.artistName,
-              album: track.collectionName || '', artworkUrl: track.artworkUrl100?.replace(/\d+x\d+bb/, '600x600bb') || track.artworkUrl100 || null,
-              previewUrl: track.previewUrl?.replace(/^http:/, 'https:') || null, trackUrl: track.trackViewUrl || null,
-            })) });
-          }
-        } catch (error) { console.warn('Apple search unavailable; using saved catalog:', error.message); }
+          const endpoint = term
+            ? `/tracks/search?query=${encodeURIComponent(term)}&limit=30`
+            : '/tracks/trending?limit=30';
+          const tracks = await audiusRequest(endpoint);
+          return send(res, 200, { songs: await saveAudiusTracks(tracks.filter(track => track.is_streamable !== false)) });
+        } catch (error) { console.warn('Audius search unavailable; using the saved catalog:', error.message); }
       }
       const q = `%${term}%`;
       const result = await pool.query(
-        `select id, title, artist, album, artwork_url as "artworkUrl", preview_url as "previewUrl", track_url as "trackUrl" from songs
-         where title ilike $1 or artist ilike $1 or coalesce(album,'') ilike $1
-         order by title limit 60`, [q],
+        `select id, title, artist, album, artwork_url as "artworkUrl", stream_url as "streamUrl", track_url as "trackUrl" from songs
+         where provider='audius' and stream_url is not null
+           and ($2 = '' or title ilike $1 or artist ilike $1 or coalesce(album,'') ilike $1)
+         order by title limit 60`, [q, term],
       );
       return send(res, 200, { songs: result.rows });
     }
     if (req.method === 'GET' && url.pathname === '/api/me/favorites') {
       const result = await pool.query(
-        `select s.id, s.title, s.artist, s.album, s.artwork_url as "artworkUrl", s.preview_url as "previewUrl", s.track_url as "trackUrl" from favorites f
+        `select s.id, s.title, s.artist, s.album, s.artwork_url as "artworkUrl", s.stream_url as "streamUrl", s.track_url as "trackUrl" from favorites f
          join songs s on s.id=f.song_id where f.user_id=$1 order by f.created_at desc`, [user.id],
       );
       return send(res, 200, { songs: result.rows });
@@ -204,5 +231,7 @@ async function handler(req, res) {
 }
 
 const server = createServer(handler);
-server.listen(port, '0.0.0.0', () => console.log(`Musa API en puerto ${port}`));
+pool.query('alter table songs add column if not exists stream_url text')
+  .then(() => server.listen(port, '0.0.0.0', () => console.log(`Musa API en puerto ${port}`)))
+  .catch(error => { console.error('No se pudo preparar la base de datos de Musa:', error); process.exit(1); });
 server.on('close', () => pool.end());
