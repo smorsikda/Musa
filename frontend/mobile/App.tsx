@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import type { Song } from './src/songs';
 import { AuthInput, AuthScreen, Favorites, Home, Profile, Search } from './src/screens/MainScreens';
 import type { ThemeMode } from './src/theme';
@@ -46,7 +46,10 @@ async function request<T>(path: string, token?: string, init: RequestInit = {}):
 }
 
 function normalize(raw: ApiSong, index: number): Song {
-  return { ...raw, color: swatches[index % swatches.length], sign: raw.title?.slice(0, 1).toUpperCase() || 'M' };
+  const streamUrl = raw.id.startsWith('audius-')
+    ? API_URL + '/api/streams/' + encodeURIComponent(raw.id)
+    : raw.streamUrl;
+  return { ...raw, streamUrl, color: swatches[index % swatches.length], sign: raw.title?.slice(0, 1).toUpperCase() || 'M' };
 }
 
 export default function App() {
@@ -74,6 +77,10 @@ export default function App() {
   const player = useAudioPlayer(null);
   const playerStatus = useAudioPlayerStatus(player);
   const c = useMemo(() => palette(themeMode), [themeMode]);
+
+  useEffect(() => {
+    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (playerStatus.didJustFinish && repeat && active?.streamUrl) {
@@ -104,7 +111,7 @@ export default function App() {
     if (!token) return;
     const path = '/api/songs' + (term.trim() ? '?q=' + encodeURIComponent(term.trim()) : '');
     const result = await request<{ songs: ApiSong[] }>(path, token);
-    return result.songs.map(normalize);
+    return result.songs.map(normalize).filter(song => Boolean(song.streamUrl));
   }, [token]);
 
   const loadPlaylists = useCallback(async () => {
@@ -123,7 +130,7 @@ export default function App() {
       if (alive) Alert.alert('No se pudo cargar Musa', error.message);
     });
     request<{ songs: ApiSong[] }>('/api/me/favorites', token).then(result => {
-      if (alive) setFavoriteSongs(result.songs.map(normalize));
+      if (alive) setFavoriteSongs(result.songs.map(normalize).filter(song => Boolean(song.streamUrl)));
     }).catch(error => { if (alive) Alert.alert('Favoritos', error.message); });
     loadPlaylists().catch(error => { if (alive) Alert.alert('Playlists', error.message); });
     return () => { alive = false; };
@@ -178,7 +185,7 @@ export default function App() {
     try {
       const result = await request<{ playlist: Playlist; songs: ApiSong[] }>('/api/me/playlists/' + encodeURIComponent(id), token);
       const summary = playlists.find(item => item.id === id);
-      setSelectedPlaylist({ playlist: { ...result.playlist, artworkUrl: summary?.artworkUrl }, songs: result.songs.map(normalize) });
+      setSelectedPlaylist({ playlist: { ...result.playlist, artworkUrl: summary?.artworkUrl }, songs: result.songs.map(normalize).filter(song => Boolean(song.streamUrl)) });
     } catch (error) { Alert.alert('No se pudo abrir la playlist', error instanceof Error ? error.message : 'Inténtalo de nuevo.'); }
     finally { setPlaylistsBusy(false); }
   }
@@ -287,10 +294,10 @@ export default function App() {
     player.pause(); setToken(null); setUser(null); setThemeMode('dark'); setActive(null); setFavoriteSongs([]); setPlaylists([]); setSelectedPlaylist(null); setPendingSong(null); setCatalogue([]); setSearchResults([]); setQuery('');
   }
 
-  if (loading) return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale, alignItems: 'center', justifyContent: 'center' }}><StatusBar barStyle="light-content" /><ActivityIndicator color={c.blush} size="large" /></SafeAreaView>;
-  if (!user || !token) return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale }}><StatusBar barStyle="light-content" /><AuthScreen colors={c} mode={authMode} setMode={value => { setAuthMode(value); setAuthError(''); }} onSubmit={authenticate} busy={busy} error={authError} /></SafeAreaView>;
+  if (loading) return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale, alignItems: 'center', justifyContent: 'center' }}><StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} /><ActivityIndicator color={c.blush} size="large" /></SafeAreaView>;
+  if (!user || !token) return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale }}><StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} /><AuthScreen colors={c} mode={authMode} setMode={value => { setAuthMode(value); setAuthError(''); }} onSubmit={authenticate} busy={busy} error={authError} /></SafeAreaView>;
 
-  if (playerOpen && active) return <SafeAreaView style={{ flex: 1, backgroundColor: '#270F18' }}>
+  if (playerOpen && active) return <SafeAreaView style={{ flex: 1, backgroundColor: c.playerBackground }}>
     <StatusBar barStyle="light-content" />
     <NowPlayingScreen song={active} queue={queueTracks} colors={c} status={playerStatus} liked={favoriteSongs.some(song => song.id === active.id)} notice={playbackNotice}
       onClose={() => setPlayerOpen(false)} onToggle={() => {
@@ -318,8 +325,8 @@ export default function App() {
     <View style={{ flex: 1 }}>{page}</View>
     {active && <View style={{ marginHorizontal: 12, marginBottom: 7, padding: 9, borderRadius: 13, backgroundColor: c.wine, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Pressable onPress={() => setPlayerOpen(true)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Cover song={active} size={42} colors={c} />
-        <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.pale, fontSize: 12, fontWeight: '700' }}>{active.title}</Text><Text numberOfLines={1} style={{ color: c.blush, fontSize: 10, marginTop: 3 }}>{active.artist} · {playerStatus.playing ? 'Reproduciendo' : 'Pausado'}</Text></View></Pressable>
-      <Pressable onPress={() => playerStatus.playing ? player.pause() : active.streamUrl ? player.play() : setPlaybackNotice('Esta pista no tiene una transmisión disponible en Musa.')} accessibilityLabel={playerStatus.playing ? 'Pausar' : 'Reproducir'} style={{ padding: 10 }}><Text style={{ color: c.pale, fontSize: 17 }}>{playerStatus.playing ? 'Ⅱ' : '▶'}</Text></Pressable>
+        <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.ink, fontSize: 12, fontWeight: '700' }}>{active.title}</Text><Text numberOfLines={1} style={{ color: c.blush, fontSize: 10, marginTop: 3 }}>{active.artist} · {playerStatus.playing ? 'Reproduciendo' : 'Pausado'}</Text></View></Pressable>
+      <Pressable onPress={() => playerStatus.playing ? player.pause() : active.streamUrl ? player.play() : setPlaybackNotice('Esta pista no tiene una transmisión disponible en Musa.')} accessibilityLabel={playerStatus.playing ? 'Pausar' : 'Reproducir'} style={{ padding: 10 }}><Text style={{ color: c.ink, fontSize: 17 }}>{playerStatus.playing ? 'Ⅱ' : '▶'}</Text></Pressable>
     </View>}
     <Modal visible={Boolean(pendingSong)} transparent animationType="fade" onRequestClose={() => setPendingSong(null)}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,.55)' }}>
@@ -335,7 +342,7 @@ export default function App() {
               if (pendingSong) await addSongToPlaylist(playlist.id, pendingSong);
               setPendingSong(null);
             }} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderColor: c.line }}>
-              <View style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: c.wine, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.pale, fontSize: 20 }}>♫</Text></View>
+              <View style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: c.wine, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.ink, fontSize: 20 }}>♫</Text></View>
               <View style={{ flex: 1, marginLeft: 12 }}><Text numberOfLines={1} style={{ color: c.ink, fontSize: 13, fontWeight: '700' }}>{playlist.name}</Text><Text style={{ color: c.muted, fontSize: 10, marginTop: 3 }}>{playlist.trackCount} canciones</Text></View>
               <Text style={{ color: c.berry, fontSize: 20 }}>＋</Text>
             </Pressable>)}

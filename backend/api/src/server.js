@@ -159,6 +159,42 @@ async function handler(req, res) {
       return send(res, 200, { token, user });
     }
 
+    const streamMatch = url.pathname.match(/^\/api\/streams\/(audius-[^/]+)$/);
+    if (req.method === 'GET' && streamMatch) {
+      const songId = decodeURIComponent(streamMatch[1]);
+      const audiusId = songId.slice('audius-'.length);
+      if (!/^[A-Za-z0-9_-]+$/.test(audiusId)) return send(res, 404, { error: 'No encontramos esa canción.' });
+      const track = await pool.query(
+        "select provider_song_id from songs where id=$1 and provider='audius'",
+        [songId],
+      );
+      if (!track.rowCount || !track.rows[0].provider_song_id) return send(res, 404, { error: 'No encontramos esa canción reproducible.' });
+      const headers = process.env.AUDIUS_API_KEY ? { 'x-api-key': process.env.AUDIUS_API_KEY } : {};
+      let upstream;
+      try {
+        upstream = await fetch(
+          AUDIUS_API + '/tracks/' + encodeURIComponent(track.rows[0].provider_song_id) + '/stream?no_redirect=true',
+          { headers, signal: AbortSignal.timeout(15000) },
+        );
+      } catch {
+        return send(res, 502, { error: 'No se pudo conectar con la transmisión de esta canción.' });
+      }
+      if (!upstream.ok) return send(res, 502, { error: 'La transmisión no está disponible en este momento.' });
+      let payload;
+      try { payload = await upstream.json(); } catch {
+        return send(res, 502, { error: 'No se pudo preparar el audio de esta canción.' });
+      }
+      let audioUrl;
+      try { audioUrl = new URL(payload.data); } catch { audioUrl = null; }
+      if (!audioUrl || audioUrl.protocol !== 'https:') return send(res, 502, { error: 'No se pudo preparar el audio de esta canción.' });
+      res.writeHead(302, {
+        Location: audioUrl.toString(),
+        'Cache-Control': 'no-store',
+        'Access-Control-Allow-Origin': process.env.CORS_ORIGIN || '*',
+      });
+      return res.end();
+    }
+
     const user = await currentUser(req);
     if (!user) return send(res, 401, { error: 'Inicia sesión para continuar.' });
 

@@ -70,7 +70,7 @@ export function Home(p: Props) {
         <Text style={{ color: c.blush, fontSize: 9, letterSpacing: 1.8, fontWeight: '800' }}>MUSA · DESCUBRE TU PRÓXIMA CANCIÓN</Text>
         <Text style={{ color: c.ink, fontSize: 23, lineHeight: 29, fontWeight: '800', marginTop: 13 }}>Dale play a algo nuevo.</Text>
         <View style={{ alignSelf: 'flex-start', marginTop: 15, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, backgroundColor: c.berry }}>
-          <Text style={{ color: c.pale, fontSize: 11, fontWeight: '800' }}>Explorar música  ›</Text>
+          <Text style={{ color: c.wine, fontSize: 11, fontWeight: '800' }}>Explorar música  ›</Text>
         </View>
       </View>
       {featured[0]
