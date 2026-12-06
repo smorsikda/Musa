@@ -54,14 +54,14 @@ export function PlaylistsScreen(p: Props) {
       <View style={{ height: 174, borderRadius: 20, backgroundColor: c.wine, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 19 }}>
         {detail.playlist.artworkUrl ? <Image source={{ uri: detail.playlist.artworkUrl }} style={{ width: '100%', height: '100%', position: 'absolute' }} /> : null}
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: detail.playlist.artworkUrl ? 'rgba(39,15,24,.40)' : 'transparent' }} />
-        {!detail.playlist.artworkUrl && <Text style={{ color: c.pale, fontSize: 54, fontWeight: '300' }}>♫</Text>}
+        {!detail.playlist.artworkUrl && <Text style={{ color: c.ink, fontSize: 54, fontWeight: '300' }}>♫</Text>}
       </View>
       <Text style={{ color: c.ink, fontSize: 27, fontWeight: '800' }}>{detail.playlist.name}</Text>
       {!!detail.playlist.description && <Text style={{ color: c.muted, fontSize: 13, lineHeight: 19, marginTop: 6 }}>{detail.playlist.description}</Text>}
       <Text style={{ color: c.muted, fontSize: 12, marginTop: 7 }}>{detail.songs.length} canciones</Text>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 17, marginBottom: 22 }}>
         <Pressable disabled={!detail.songs.length} onPress={() => detail.songs[0] && p.onPlay(detail.songs[0])} style={{ backgroundColor: c.wine, paddingHorizontal: 19, paddingVertical: 11, borderRadius: 20, opacity: detail.songs.length ? 1 : .45 }}>
-          <Text style={{ color: c.pale, fontSize: 12, fontWeight: '800' }}>Reproducir</Text>
+          <Text style={{ color: c.ink, fontSize: 12, fontWeight: '800' }}>Reproducir</Text>
         </Pressable>
         <Pressable onPress={() => Alert.alert('Eliminar playlist', `¿Eliminar “${detail.playlist.name}”?`, [
           { text: 'Cancelar', style: 'cancel' },
@@ -74,7 +74,7 @@ export function PlaylistsScreen(p: Props) {
         : <View style={{ backgroundColor: c.paper, borderRadius: 16, padding: 19, alignItems: 'center' }}>
           <Text style={{ color: c.ink, fontSize: 15, fontWeight: '800' }}>Todavía está vacía</Text>
           <Text style={{ color: c.muted, fontSize: 12, textAlign: 'center', marginTop: 6 }}>Busca canciones y usa el botón + para agregarlas.</Text>
-          <Pressable onPress={p.onGoSearch} style={{ marginTop: 14, backgroundColor: c.wine, borderRadius: 20, paddingHorizontal: 17, paddingVertical: 10 }}><Text style={{ color: c.pale, fontSize: 12, fontWeight: '700' }}>Buscar música</Text></Pressable>
+          <Pressable onPress={p.onGoSearch} style={{ marginTop: 14, backgroundColor: c.wine, borderRadius: 20, paddingHorizontal: 17, paddingVertical: 10 }}><Text style={{ color: c.ink, fontSize: 12, fontWeight: '700' }}>Buscar música</Text></Pressable>
         </View>}
     </ScrollView>;
   }
@@ -89,7 +89,7 @@ export function PlaylistsScreen(p: Props) {
           style={{ flex: 1, minWidth: 0, height: 46, paddingHorizontal: 13, borderRadius: 12, backgroundColor: c.pale, borderWidth: 1, borderColor: c.line, color: c.ink, fontSize: 13 }}
           maxLength={80} returnKeyType="done" onSubmitEditing={create} accessibilityLabel="Nombre de la playlist" />
         <Pressable disabled={!name.trim() || creating} onPress={create} style={{ minWidth: 73, borderRadius: 12, paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: c.wine, opacity: !name.trim() || creating ? .5 : 1 }}>
-          <Text style={{ color: c.pale, fontSize: 12, fontWeight: '800' }}>{creating ? '…' : 'Crear'}</Text>
+          <Text style={{ color: c.ink, fontSize: 12, fontWeight: '800' }}>{creating ? '…' : 'Crear'}</Text>
         </Pressable>
       </View>
       <Text style={{ color: c.muted, fontSize: 10, marginTop: 8 }}>Las playlists se guardan en tu cuenta Musa.</Text>
@@ -100,7 +100,7 @@ export function PlaylistsScreen(p: Props) {
     </View>
     {p.playlists.length ? p.playlists.map(playlist => <Pressable key={playlist.id} onPress={() => p.onOpen(playlist.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, padding: 11, marginBottom: 9, borderRadius: 15, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }}>
       <View style={{ width: 58, height: 58, borderRadius: 12, backgroundColor: c.wine, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        {playlist.artworkUrl ? <Image source={{ uri: playlist.artworkUrl }} style={{ width: 58, height: 58, position: 'absolute' }} /> : <Text style={{ color: c.pale, fontSize: 26 }}>♫</Text>}
+        {playlist.artworkUrl ? <Image source={{ uri: playlist.artworkUrl }} style={{ width: 58, height: 58, position: 'absolute' }} /> : <Text style={{ color: c.ink, fontSize: 26 }}>♫</Text>}
       </View>
       <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.ink, fontSize: 14, fontWeight: '800' }}>{playlist.name}</Text>
         <Text numberOfLines={1} style={{ color: c.muted, fontSize: 11, marginTop: 4 }}>{playlist.trackCount} canciones{playlist.description ? ` · ${playlist.description}` : ''}</Text></View>
