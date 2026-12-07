@@ -23,6 +23,7 @@ Hecha para iOS y Android con una identidad propia en tonos ciruela y rosa.
 | 🏠 | **Inicio** | Explorar una portada musical con recomendaciones y actividad. |
 | 🔎 | **Buscar** | Buscar artistas y canciones disponibles en el catálogo abierto de Audius. |
 | 💗 | **Me gusta** | Guardar canciones en una colección personal y persistente. |
+| 📚 | **Biblioteca** | Crear playlists propias, agregar o quitar canciones y reproducirlas desde Musa. |
 | 👤 | **Perfil** | Cuenta Musa, apariencia clara/oscura y compartir perfil. |
 | ▶️ | **Reproductor** | Pantalla completa con progreso en vivo, tiempo transcurrido, pausa y navegación. |
 | 🔗 | **Amigos** | Preparado en el modelo de datos; falta conectar cuentas e invitaciones. |
@@ -60,7 +61,7 @@ La búsqueda y transmisión usan el catálogo disponible en Audius. No hace falt
 │   ├── assets/                  Logo e iconos
 │   └── src/
 │       ├── components/          Componentes reutilizables
-│       ├── screens/             Inicio, buscar, favoritos y perfil
+│       ├── screens/             Inicio, buscar, biblioteca, favoritos y perfil
 │       └── theme.ts             Paletas clara y oscura de Musa
 ├── backend/
 │   ├── api/                     API HTTP, cuentas, búsqueda y favoritos
@@ -83,6 +84,7 @@ La búsqueda y transmisión usan el catálogo disponible en Audius. No hace falt
 - [x] Primera interfaz navegable y marca Musa.
 - [x] Registro, inicio de sesión y sesiones persistentes.
 - [x] Buscar canciones y artistas, y reproducir pistas completas del catálogo disponible en Audius.
+- [x] Crear playlists por cuenta, guardar o quitar canciones y reproducir la lista.
 - [x] Reproductor de pantalla completa con barra de progreso y controles de audio.
 - [x] Favoritos persistentes y apariencia clara/oscura por cuenta.
 - [x] PostgreSQL y API con Docker Compose.
@@ -99,6 +101,16 @@ git pull
 git switch -c feature/nombre-de-la-funcion</code></pre>
 
 La rama de función se integra en **develop** mediante un PR. Cuando un conjunto de cambios esté listo, se abre un PR de **develop** a **main**.
+
+## 🔐 Cuentas y acceso social
+
+El registro valida nombre, usuario único, correo y contraseña; Musa evita duplicados aunque cambien las mayúsculas. Al registrarte se solicita un código de verificación y solo una cuenta verificada puede iniciar sesión. Google y Facebook se activan al configurar OAuth; la API valida los tokens y conserva una única identidad por proveedor.
+
+1. Copia .env.example a .env en la raíz y añade los IDs de cliente de Google y el ID/secreto de la app de Facebook.
+2. Copia frontend/mobile/.env.example a frontend/mobile/.env y añade los IDs públicos. Para abrir Musa en un teléfono, usa la IP local de tu PC en EXPO_PUBLIC_API_URL.
+3. Reinicia Docker y Expo después de editar los archivos de entorno.
+
+Los archivos .env están excluidos de Git. Configura RESEND_API_KEY y RESEND_FROM_EMAIL en el .env de la raíz para enviar códigos reales. Resend requiere un remitente verificado. Sin estas variables, Musa muestra un código local solo durante el desarrollo; en producción el registro se bloquea. OAuth en iOS/Android requiere configurar los URI y plataformas permitidos en Google Cloud Console o Meta for Developers.
 
 ---
 
