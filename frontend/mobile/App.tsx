@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import type { Song } from './src/songs';
 import { AuthInput, AuthScreen, Favorites, Home, Profile, Search } from './src/screens/MainScreens';
+import type { SocialProvider, VerificationState } from './src/screens/MainScreens';
 import type { ThemeMode } from './src/theme';
 import { palette } from './src/theme';
 import { Cover } from './src/components/SongRow';
@@ -59,6 +60,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [authError, setAuthError] = useState('');
+  const [verification, setVerification] = useState<VerificationState>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -147,18 +149,56 @@ export default function App() {
     return () => { alive = false; clearTimeout(timer); };
   }, [token, query, loadSongs]);
 
+  async function acceptSession(result: { token: string; user: User }) {
+    await AsyncStorage.setItem(TOKEN_KEY, result.token);
+    await AsyncStorage.setItem(THEME_KEY, result.user.themeMode);
+    setVerification(null);
+    setToken(result.token); setUser(result.user); setThemeMode(result.user.themeMode); setTab('Inicio');
+  }
+
   async function authenticate(input: AuthInput) {
     setBusy(true); setAuthError('');
     try {
-      const path = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
-      const result = await request<{ token: string; user: User }>(path, undefined, { method: 'POST', body: JSON.stringify(input) });
-      await AsyncStorage.setItem(TOKEN_KEY, result.token);
-      await AsyncStorage.setItem(THEME_KEY, result.user.themeMode);
-      setToken(result.token); setUser(result.user); setThemeMode(result.user.themeMode); setTab('Inicio');
+      if (authMode === 'register') {
+        const result = await request<{ verificationRequired: boolean; email: string; verificationCode?: string; deliveryPending?: boolean; message?: string }>('/api/auth/register', undefined, { method: 'POST', body: JSON.stringify(input) });
+        if (!result.verificationRequired || !result.email) throw new Error('No se pudo iniciar la verificación de tu correo.');
+        setVerification({ email: result.email, verificationCode: result.verificationCode, deliveryPending: result.deliveryPending });
+        setAuthError(result.message || '');
+        setAuthMode('login');
+        return;
+      }
+      const result = await request<{ token: string; user: User }>('/api/auth/login', undefined, { method: 'POST', body: JSON.stringify(input) });
+      await acceptSession(result);
     } catch (error) { setAuthError(error instanceof Error ? error.message : 'No se pudo iniciar sesión.'); }
     finally { setBusy(false); }
   }
 
+  async function verifyEmail(email: string, code: string) {
+    setBusy(true); setAuthError('');
+    try {
+      const result = await request<{ token: string; user: User }>('/api/auth/verify-email', undefined, { method: 'POST', body: JSON.stringify({ email, code }) });
+      await acceptSession(result);
+    } catch (error) { setAuthError(error instanceof Error ? error.message : 'No se pudo verificar el correo.'); }
+    finally { setBusy(false); }
+  }
+
+  async function resendVerification(email: string) {
+    setBusy(true); setAuthError('');
+    try {
+      const result = await request<{ verificationRequired?: boolean; verificationCode?: string; deliveryPending?: boolean; message?: string }>('/api/auth/resend-verification', undefined, { method: 'POST', body: JSON.stringify({ email }) });
+      if (result.verificationRequired) setVerification({ email, verificationCode: result.verificationCode, deliveryPending: result.deliveryPending });
+      setAuthError(result.message || '');    } catch (error) { setAuthError(error instanceof Error ? error.message : 'No se pudo reenviar el código.'); }
+    finally { setBusy(false); }
+  }
+
+  async function authenticateSocial(provider: SocialProvider, credential: string) {
+    setBusy(true); setAuthError('');
+    try {
+      const result = await request<{ token: string; user: User }>('/api/auth/social', undefined, { method: 'POST', body: JSON.stringify({ provider, credential }) });
+      await acceptSession(result);
+    } catch (error) { setAuthError(error instanceof Error ? error.message : 'No se pudo validar la cuenta social.'); }
+    finally { setBusy(false); }
+  }
   async function like(song: Song) {
     if (!token) return;
     const exists = favoriteSongs.some(item => item.id === song.id);
@@ -291,11 +331,11 @@ export default function App() {
   async function logout() {
     if (token) { try { await request('/api/auth/logout', token, { method: 'POST' }); } catch { /* The local session is cleared either way. */ } }
     await AsyncStorage.multiRemove([TOKEN_KEY, THEME_KEY]);
-    player.pause(); setToken(null); setUser(null); setThemeMode('dark'); setActive(null); setFavoriteSongs([]); setPlaylists([]); setSelectedPlaylist(null); setPendingSong(null); setCatalogue([]); setSearchResults([]); setQuery('');
+    player.pause(); setToken(null); setUser(null); setVerification(null); setThemeMode('dark'); setActive(null); setFavoriteSongs([]); setPlaylists([]); setSelectedPlaylist(null); setPendingSong(null); setCatalogue([]); setSearchResults([]); setQuery('');
   }
 
   if (loading) return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale, alignItems: 'center', justifyContent: 'center' }}><StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} /><ActivityIndicator color={c.blush} size="large" /></SafeAreaView>;
-  if (!user || !token) return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale }}><StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} /><AuthScreen colors={c} mode={authMode} setMode={value => { setAuthMode(value); setAuthError(''); }} onSubmit={authenticate} busy={busy} error={authError} /></SafeAreaView>;
+  if (!user || !token) return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale }}><StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} /><AuthScreen colors={c} mode={authMode} setMode={value => { setAuthMode(value); setAuthError(''); setVerification(null); }} onSubmit={authenticate} onVerify={verifyEmail} onResend={resendVerification} onSocial={authenticateSocial} onCancelVerification={() => { setVerification(null); setAuthError(''); }} verification={verification} busy={busy} error={authError} /></SafeAreaView>;
 
   if (playerOpen && active) return <SafeAreaView style={{ flex: 1, backgroundColor: c.playerBackground }}>
     <StatusBar barStyle="light-content" />
@@ -323,7 +363,7 @@ export default function App() {
   return <SafeAreaView style={{ flex: 1, backgroundColor: c.pale }}>
     <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
     <View style={{ flex: 1 }}>{page}</View>
-    {active && <View style={{ marginHorizontal: 12, marginBottom: 7, padding: 9, borderRadius: 13, backgroundColor: c.wine, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    {active && <View style={{ width: '96%', maxWidth: 1160, alignSelf: 'center', marginBottom: 7, padding: 9, borderRadius: 13, backgroundColor: c.wine, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Pressable onPress={() => setPlayerOpen(true)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Cover song={active} size={42} colors={c} />
         <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.ink, fontSize: 12, fontWeight: '700' }}>{active.title}</Text><Text numberOfLines={1} style={{ color: c.blush, fontSize: 10, marginTop: 3 }}>{active.artist} · {playerStatus.playing ? 'Reproduciendo' : 'Pausado'}</Text></View></Pressable>
       <Pressable onPress={() => playerStatus.playing ? player.pause() : active.streamUrl ? player.play() : setPlaybackNotice('Esta pista no tiene una transmisión disponible en Musa.')} accessibilityLabel={playerStatus.playing ? 'Pausar' : 'Reproducir'} style={{ padding: 10 }}><Text style={{ color: c.ink, fontSize: 17 }}>{playerStatus.playing ? 'Ⅱ' : '▶'}</Text></Pressable>
@@ -351,7 +391,7 @@ export default function App() {
         </View>
       </View>
     </Modal>
-    <View style={{ height: 64, backgroundColor: c.paper, borderTopWidth: 1, borderColor: c.line, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
+    <View style={{ width: '100%', maxWidth: 980, height: 64, alignSelf: 'center', backgroundColor: c.paper, borderTopWidth: 1, borderColor: c.line, borderTopLeftRadius: 16, borderTopRightRadius: 16, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
       {nav.map((item, index) => <Pressable key={item} onPress={() => setTab(item)} style={{ width: '20%', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
         <Text style={{ color: tab === item ? c.berry : c.muted, fontSize: 21, lineHeight: 25 }}>{icons[index]}</Text>
         <Text style={{ color: tab === item ? c.berry : c.muted, fontSize: 9, fontWeight: tab === item ? '800' : '600', marginTop: 2 }}>{labels[index]}</Text>

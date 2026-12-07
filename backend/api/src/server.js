@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { createHash, createPublicKey, randomBytes, randomInt, scrypt as scryptCallback, timingSafeEqual, verify as verifySignature } from 'node:crypto';
 import { createServer } from 'node:http';
 import { promisify } from 'node:util';
 import pg from 'pg';
@@ -9,6 +9,7 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres:
 const port = Number(process.env.PORT || 4000);
 const SESSION_DAYS = 30;
 const AUDIUS_API = 'https://api.audius.co/v1';
+let googleKeysCache = { keys: [], expiresAt: 0 };
 
 function send(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -26,6 +27,189 @@ async function body(req) {
 }
 
 function tokenHash(token) { return createHash('sha256').update(token).digest('hex'); }
+
+async function createVerificationChallenge(user) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  const hasEmailProvider = Boolean(apiKey && from);
+  if (!hasEmailProvider && process.env.NODE_ENV === 'production') {
+    throw Object.assign(new Error('La verificación por correo requiere configurar RESEND_API_KEY y RESEND_FROM_EMAIL.'), { status: 503 });
+  }
+  const code = randomInt(0, 1000000).toString().padStart(6, '0');
+  const codeHash = await hashPassword(code);
+  await pool.query(
+    "insert into email_verification_codes(user_id,code_hash,attempts,expires_at,created_at) " +
+    "values($1,$2,0,now() + interval '15 minutes',now()) " +
+    "on conflict(user_id) do update set code_hash=excluded.code_hash,attempts=0,expires_at=excluded.expires_at,created_at=now()",
+    [user.id, codeHash],
+  );
+  if (!hasEmailProvider) return { verificationCode: code };
+
+  const text = 'Tu código de verificación Musa es ' + code + '. Vence en 15 minutos. Si no solicitaste esta cuenta, ignora este mensaje.';
+  const html = '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:32px;color:#f0dde0;background:#270f18;border-radius:20px">' +
+    '<p style="letter-spacing:4px;color:#d0a0aa;font-weight:bold">MUSA</p>' +
+    '<h1 style="font-size:24px">Confirma tu correo</h1>' +
+    '<p>Usa este código para activar tu cuenta:</p>' +
+    '<p style="font-size:32px;font-weight:bold;letter-spacing:8px">' + code + '</p>' +
+    '<p style="color:#d0a0aa">El código vence en 15 minutos. Si no solicitaste esta cuenta, ignora este mensaje.</p>' +
+    '</div>';
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [user.email], subject: 'Tu código de verificación para Musa', html, text }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) {
+      console.error('Resend rechazó el correo de verificación (HTTP ' + response.status + ').');
+      return { deliveryPending: true };
+    }
+    return { deliveryPending: false };
+  } catch (error) {
+    console.error('No se pudo conectar con Resend para enviar el código de verificación:', error.name || 'network error');
+    return { deliveryPending: true };
+  }
+}
+async function googleSigningKeys() {
+  if (googleKeysCache.expiresAt > Date.now() && googleKeysCache.keys.length) return googleKeysCache.keys;
+  const response = await fetch('https://www.googleapis.com/oauth2/v3/certs', { signal: AbortSignal.timeout(10000) });
+  if (!response.ok) throw Object.assign(new Error('No se pudo validar la cuenta de Google.'), { status: 502 });
+  const payload = await response.json();
+  const maxAge = Number(response.headers.get('cache-control')?.match(/max-age=(\d+)/i)?.[1] || 3600);
+  googleKeysCache = { keys: Array.isArray(payload.keys) ? payload.keys : [], expiresAt: Date.now() + maxAge * 1000 };
+  return googleKeysCache.keys;
+}
+
+async function verifyGoogleIdToken(token) {
+  const audiences = (process.env.GOOGLE_CLIENT_IDS || '')
+    .split(',')
+    .concat([process.env.GOOGLE_WEB_CLIENT_ID, process.env.GOOGLE_IOS_CLIENT_ID, process.env.GOOGLE_ANDROID_CLIENT_ID])
+    .map(value => String(value || '').trim()).filter(Boolean);
+  if (!audiences.length) throw Object.assign(new Error('Google aún no está configurado en Musa.'), { status: 503 });
+  const rawToken = String(token || '');
+  const parts = rawToken.split('.');
+  if (parts.length !== 3 || rawToken.length > 8192) throw Object.assign(new Error('La respuesta de Google no es válida.'), { status: 401 });
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  } catch {
+    throw Object.assign(new Error('La respuesta de Google no es válida.'), { status: 401 });
+  }
+  const key = (await googleSigningKeys()).find(item => item.kid === header.kid && item.kty === 'RSA');
+  if (!key || header.alg !== 'RS256') throw Object.assign(new Error('No se pudo validar la firma de Google.'), { status: 401 });
+  const validSignature = verifySignature(
+    'RSA-SHA256',
+    Buffer.from(parts[0] + '.' + parts[1]),
+    createPublicKey({ key, format: 'jwk' }),
+    Buffer.from(parts[2], 'base64url'),
+  );
+  const issuerValid = payload.iss === 'accounts.google.com' || payload.iss === 'https://accounts.google.com';
+  const audience = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  const email = String(payload.email || '').trim().toLowerCase();
+  if (!validSignature || !issuerValid || Number(payload.exp) * 1000 <= Date.now() ||
+      !audience.some(value => audiences.includes(String(value))) || payload.email_verified !== true || !email) {
+    throw Object.assign(new Error('No se pudo confirmar la cuenta de Google.'), { status: 401 });
+  }
+  return { providerId: String(payload.sub), email, displayName: String(payload.name || email.split('@')[0]).slice(0, 60) };
+}
+
+async function verifyFacebookAccessToken(token) {
+  const appId = process.env.FACEBOOK_APP_ID;
+  const appSecret = process.env.FACEBOOK_APP_SECRET;
+  const version = process.env.FACEBOOK_GRAPH_VERSION || 'v27.0';
+  if (!appId || !appSecret) throw Object.assign(new Error('Facebook aún no está configurado en Musa.'), { status: 503 });
+  if (!/^v\d+\.\d+$/.test(version) || String(token || '').length > 8192) {
+    throw Object.assign(new Error('La respuesta de Facebook no es válida.'), { status: 401 });
+  }
+  const debugUrl = new URL('https://graph.facebook.com/' + version + '/debug_token');
+  debugUrl.searchParams.set('input_token', token);
+  debugUrl.searchParams.set('access_token', appId + '|' + appSecret);
+  const debugResponse = await fetch(debugUrl, { signal: AbortSignal.timeout(10000) });
+  if (!debugResponse.ok) throw Object.assign(new Error('No se pudo validar la cuenta de Facebook.'), { status: 502 });
+  const debug = await debugResponse.json();
+  if (debug.data?.is_valid !== true || String(debug.data.app_id) !== appId || debug.data.type !== 'USER') {
+    throw Object.assign(new Error('La sesión de Facebook no es válida o ya venció.'), { status: 401 });
+  }
+  const meUrl = new URL('https://graph.facebook.com/' + version + '/me');
+  meUrl.searchParams.set('fields', 'id,name,email');
+  meUrl.searchParams.set('access_token', token);
+  const meResponse = await fetch(meUrl, { signal: AbortSignal.timeout(10000) });
+  if (!meResponse.ok) throw Object.assign(new Error('Facebook no compartió un correo con Musa.'), { status: 401 });
+  const account = await meResponse.json();
+  const email = String(account.email || '').trim().toLowerCase();
+  if (!account.id || String(account.id) !== String(debug.data.user_id) || !email) {
+    throw Object.assign(new Error('Facebook debe confirmar un correo para crear tu cuenta Musa.'), { status: 401 });
+  }
+  return { providerId: String(account.id), email, displayName: String(account.name || email.split('@')[0]).slice(0, 60) };
+}
+
+async function createSocialSession(provider, profile) {
+  const client = await pool.connect();
+  let user;
+  try {
+    await client.query('begin');
+    const linked = await client.query(
+      "select p.id,p.username,p.display_name as \"displayName\",p.email,p.theme_mode as \"themeMode\" " +
+      "from social_accounts a join profiles p on p.id=a.user_id where a.provider=$1 and a.provider_user_id=$2",
+      [provider, profile.providerId],
+    );
+    if (linked.rowCount) {
+      user = linked.rows[0];
+    } else {
+      const existing = await client.query(
+        "select id,username,display_name as \"displayName\",email,theme_mode as \"themeMode\",email_verified " +
+        "from profiles where lower(email)=lower($1)",
+        [profile.email],
+      );
+      if (existing.rowCount && !existing.rows[0].email_verified) {
+        throw Object.assign(new Error('Ese correo ya tiene una cuenta pendiente. Verifica el correo e inicia sesión.'), { status: 409 });
+      }
+      if (existing.rowCount) {
+        user = existing.rows[0];
+      } else {
+        let base = profile.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+        if (base.length < 3) base = 'musa' + base;
+        base = base.slice(0, 18);
+        let created = null;
+        for (let attempt = 0; attempt < 12 && !created; attempt++) {
+          const suffix = attempt === 0 ? '' : '_' + randomInt(1000, 10000);
+          const username = (base.slice(0, 24 - suffix.length) + suffix).slice(0, 24);
+          const taken = await client.query('select 1 from profiles where lower(username)=lower($1)', [username]);
+          if (taken.rowCount) continue;
+          const inserted = await client.query(
+            "insert into profiles(username,display_name,email,password_hash,theme_mode,email_verified) " +
+            "values($1,$2,$3,null,'dark',true) " +
+            "returning id,username,display_name as \"displayName\",email,theme_mode as \"themeMode\"",
+            [username, profile.displayName || base, profile.email],
+          );
+          created = inserted.rows[0];
+        }
+        if (!created) throw Object.assign(new Error('No pudimos asignar un usuario. Inténtalo otra vez.'), { status: 409 });
+        user = created;
+      }
+      await client.query(
+        'insert into social_accounts(provider,provider_user_id,user_id) values($1,$2,$3) on conflict(provider,provider_user_id) do nothing',
+        [provider, profile.providerId, user.id],
+      );
+      const finalLink = await client.query(
+        "select p.id,p.username,p.display_name as \"displayName\",p.email,p.theme_mode as \"themeMode\" " +
+        "from social_accounts a join profiles p on p.id=a.user_id where a.provider=$1 and a.provider_user_id=$2",
+        [provider, profile.providerId],
+      );
+      if (finalLink.rowCount) user = finalLink.rows[0];
+    }
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+  return { user, token: await createSession(user.id) };
+}
+
 
 async function audiusRequest(path) {
   const headers = process.env.AUDIUS_API_KEY ? { 'x-api-key': process.env.AUDIUS_API_KEY } : {};
@@ -131,34 +315,122 @@ async function handler(req, res) {
       if (!/^[a-z0-9_]{3,24}$/.test(username)) return send(res, 400, { error: 'El usuario debe tener 3–24 letras, números o guiones bajos.' });
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return send(res, 400, { error: 'Escribe un correo válido.' });
       if (password.length < 8 || password.length > 128) return send(res, 400, { error: 'La contraseña debe tener entre 8 y 128 caracteres.' });
+      if (process.env.NODE_ENV === 'production' && (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL)) {
+        return send(res, 503, { error: 'El registro necesita configurar Resend con una dirección de envío verificada.' });
+      }
+      const duplicate = await pool.query(
+        'select username,email from profiles where lower(username)=lower($1) or lower(email)=lower($2)',
+        [username, email],
+      );
+      if (duplicate.rows.some(row => row.username.toLowerCase() === username)) {
+        return send(res, 409, { error: 'Ese nombre de usuario ya está en uso.' });
+      }
+      if (duplicate.rows.some(row => String(row.email || '').toLowerCase() === email)) {
+        return send(res, 409, { error: 'Ese correo ya tiene una cuenta.' });
+      }
       const passwordHash = await hashPassword(password);
       const inserted = await pool.query(
-        `insert into profiles(username, display_name, email, password_hash, theme_mode)
-         values($1, $2, $3, $4, 'dark')
-         returning id, username, display_name as "displayName", email, theme_mode as "themeMode"`,
+        "insert into profiles(username,display_name,email,password_hash,theme_mode,email_verified) " +
+        "values($1,$2,$3,$4,'dark',false) returning id,username,display_name as \"displayName\",email",
         [username, displayName, email, passwordHash],
       );
-      const user = inserted.rows[0];
-      const token = await createSession(user.id);
-      return send(res, 201, { token, user });
+      const verification = await createVerificationChallenge(inserted.rows[0]);
+      return send(res, 201, {
+        verificationRequired: true,
+        email,
+        deliveryPending: Boolean(verification.deliveryPending),
+        ...(verification.verificationCode ? { verificationCode: verification.verificationCode } : {}),
+        ...(verification.deliveryPending ? { message: 'La cuenta quedó pendiente. No pudimos enviar el correo; vuelve a pedir el código en un momento.' } : {}),
+      });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/auth/verify-email') {
+      const input = await body(req);
+      const email = String(input.email || '').trim().toLowerCase();
+      const code = String(input.code || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(code)) {
+        return send(res, 400, { error: 'Escribe el correo y el código de seis dígitos.' });
+      }
+      const result = await pool.query(
+        "select p.id,p.username,p.display_name as \"displayName\",p.email,p.theme_mode as \"themeMode\",v.code_hash,v.attempts " +
+        "from profiles p join email_verification_codes v on v.user_id=p.id " +
+        "where lower(p.email)=lower($1) and p.email_verified=false and v.expires_at>now()",
+        [email],
+      );
+      const row = result.rows[0];
+      if (!row) return send(res, 400, { error: 'El código venció o no es válido. Solicita uno nuevo.' });
+      if (row.attempts >= 5) return send(res, 429, { error: 'Se agotaron los intentos. Solicita un código nuevo.' });
+      if (!(await verifyPassword(code, row.code_hash))) {
+        await pool.query('update email_verification_codes set attempts=attempts+1 where user_id=$1', [row.id]);
+        return send(res, 400, { error: 'El código no coincide. Revisa tu correo e inténtalo otra vez.' });
+      }
+      await pool.query('update profiles set email_verified=true where id=$1', [row.id]);
+      await pool.query('delete from email_verification_codes where user_id=$1', [row.id]);
+      const token = await createSession(row.id);
+      const { code_hash: _codeHash, attempts: _attempts, ...user } = row;
+      return send(res, 200, { token, user });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/auth/resend-verification') {
+      const input = await body(req);
+      const email = String(input.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+        return send(res, 400, { error: 'Escribe un correo válido.' });
+      }
+      const result = await pool.query(
+        'select id,email,email_verified from profiles where lower(email)=lower($1)',
+        [email],
+      );
+      const user = result.rows[0];
+      if (!user || user.email_verified) return send(res, 200, { ok: true, message: 'Si la cuenta necesita verificación, solicita otro código.' });
+      const lastSent = await pool.query(
+        "select created_at from email_verification_codes where user_id=$1 and created_at>now()-interval '30 seconds'",
+        [user.id],
+      );
+      if (lastSent.rowCount) return send(res, 429, { error: 'Espera 30 segundos antes de pedir otro código.' });
+      const verification = await createVerificationChallenge(user);
+      return send(res, 200, {
+        ok: true,
+        verificationRequired: true,
+        deliveryPending: Boolean(verification.deliveryPending),
+        ...(verification.verificationCode ? { verificationCode: verification.verificationCode } : {}),
+        ...(verification.deliveryPending ? { message: 'No pudimos enviar el correo. Inténtalo otra vez en un momento.' } : {}),
+      });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/auth/login') {
       const input = await body(req);
       const email = String(input.email || '').trim().toLowerCase();
       const result = await pool.query(
-        `select id, username, display_name as "displayName", email, theme_mode as "themeMode", password_hash
-         from profiles where email=$1`, [email],
+        "select id,username,display_name as \"displayName\",email,theme_mode as \"themeMode\",password_hash,email_verified " +
+        "from profiles where lower(email)=lower($1)",
+        [email],
       );
       const row = result.rows[0];
       if (!row || !(await verifyPassword(String(input.password || ''), row.password_hash))) {
         return send(res, 401, { error: 'Correo o contraseña incorrectos.' });
       }
-      const { password_hash: _passwordHash, ...user } = row;
+      if (!row.email_verified) {
+        return send(res, 403, { error: 'Tu correo aún no está verificado. Solicita un código para continuar.' });
+      }
+      const { password_hash: _passwordHash, email_verified: _emailVerified, ...user } = row;
       const token = await createSession(user.id);
       return send(res, 200, { token, user });
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/auth/social') {
+      const input = await body(req);
+      const provider = String(input.provider || '');
+      const credential = String(input.credential || '');
+      if (!['google', 'facebook'].includes(provider) || !credential || credential.length > 8192) {
+        return send(res, 400, { error: 'La solicitud de inicio social no es válida.' });
+      }
+      const profile = provider === 'google'
+        ? await verifyGoogleIdToken(credential)
+        : await verifyFacebookAccessToken(credential);
+      const session = await createSocialSession(provider, profile);
+      return send(res, 200, session);
+    }
     const streamMatch = url.pathname.match(/^\/api\/streams\/(audius-[^/]+)$/);
     if (req.method === 'GET' && streamMatch) {
       const songId = decodeURIComponent(streamMatch[1]);
@@ -339,7 +611,15 @@ async function handler(req, res) {
     return send(res, 404, { error: 'No encontramos esta ruta.' });
   } catch (error) {
     if (error.status) return send(res, error.status, { error: error.message });
-    if (error.code === '23505') return send(res, 409, { error: 'Ese correo o nombre de usuario ya está registrado.' });
+    if (error.code === '23505') {
+      const constraint = String(error.constraint || '').toLowerCase();
+      const message = constraint.includes('username')
+        ? 'Ese nombre de usuario ya está en uso. Elige otro para crear tu cuenta.'
+        : constraint.includes('email')
+          ? 'Ese correo ya tiene una cuenta. Inicia sesión o solicita la verificación si quedó pendiente.'
+          : 'Ese correo o nombre de usuario ya tiene una cuenta. Comprueba los datos e inicia sesión si ya te registraste.';
+      return send(res, 409, { error: message });
+    }
     console.error(error);
     return send(res, 500, { error: 'Ocurrió un problema. Inténtalo de nuevo.' });
   }
@@ -347,6 +627,12 @@ async function handler(req, res) {
 
 const server = createServer(handler);
 async function prepareDatabase() {
+  await pool.query('alter table profiles add column if not exists email_verified boolean not null default true');
+  await pool.query('create unique index if not exists profiles_username_normalized_uidx on profiles (lower(username))');
+  await pool.query('create unique index if not exists profiles_email_normalized_uidx on profiles (lower(email)) where email is not null');
+  await pool.query("create table if not exists email_verification_codes (user_id uuid primary key references profiles(id) on delete cascade, code_hash text not null, attempts integer not null default 0, expires_at timestamptz not null, created_at timestamptz not null default now())");
+  await pool.query("create table if not exists social_accounts (provider text not null check (provider in ('google','facebook')), provider_user_id text not null, user_id uuid not null references profiles(id) on delete cascade, created_at timestamptz not null default now(), primary key(provider,provider_user_id))");
+  await pool.query('create index if not exists social_accounts_user_idx on social_accounts(user_id)');
   await pool.query('alter table songs add column if not exists stream_url text');
   await pool.query(`create table if not exists playlists (
     id uuid primary key default gen_random_uuid(),

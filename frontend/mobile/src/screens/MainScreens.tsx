@@ -1,45 +1,164 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import * as AuthSession from 'expo-auth-session';
+import * as Facebook from 'expo-auth-session/providers/facebook';
+import * as Google from 'expo-auth-session/providers/google';
 import type { Song } from '../songs';
 import type { Palette, ThemeMode } from '../theme';
 import { Brand } from '../components/Brand';
 import { Cover, SongRow } from '../components/SongRow';
 
 export type AuthInput = { displayName?: string; username?: string; email: string; password: string };
-type AuthProps = { colors: Palette; mode: 'login' | 'register'; setMode: (v: 'login' | 'register') => void; onSubmit: (v: AuthInput) => Promise<void>; busy: boolean; error: string };
+export type SocialProvider = 'google' | 'facebook';
+export type VerificationState = { email: string; verificationCode?: string; deliveryPending?: boolean } | null;
+type AuthProps = {
+  colors: Palette; mode: 'login' | 'register'; setMode: (v: 'login' | 'register') => void;
+  onSubmit: (v: AuthInput) => Promise<void>; onVerify: (email: string, code: string) => Promise<void>;
+  onResend: (email: string) => Promise<void>; onSocial: (provider: SocialProvider, credential: string) => Promise<void>;
+  onCancelVerification: () => void; verification: VerificationState; busy: boolean; error: string;
+};
 
-export function AuthScreen({ colors: c, mode, setMode, onSubmit, busy, error }: AuthProps) {
+function AuthAction({ label, onPress, colors: c, outline = false, disabled = false, icon }: {
+  label: string; onPress: () => void; colors: Palette; outline?: boolean; disabled?: boolean; icon?: string;
+}) {
+  const scale = React.useRef(new Animated.Value(1)).current;
+  return <Animated.View style={{ transform: [{ scale }], marginBottom: 10 }}>
+    <Pressable disabled={disabled} onPress={onPress}
+      onPressIn={() => Animated.spring(scale, { toValue: .97, useNativeDriver: true, speed: 34 }).start()}
+      onPressOut={() => Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 28 }).start()}
+      style={{ height: 52, borderRadius: 26, backgroundColor: outline ? 'transparent' : c.wine, borderWidth: outline ? 1 : 0, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: disabled ? .45 : 1 }}>
+      {!!icon && <Text style={{ position: 'absolute', left: 20, color: c.ink, fontSize: 18, fontWeight: '800' }}>{icon}</Text>}
+      <Text style={{ color: c.ink, fontWeight: '800', fontSize: 14 }}>{label}</Text>
+    </Pressable>
+  </Animated.View>;
+}
+
+export function AuthScreen({ colors: c, mode, setMode, onSubmit, onVerify, onResend, onSocial, onCancelVerification, verification, busy, error }: AuthProps) {
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [code, setCode] = useState('');
+  const [formError, setFormError] = useState('');
+  const [providerError, setProviderError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const submitLock = React.useRef(false);
   const register = mode === 'register';
-  const field = { height: 54, paddingHorizontal: 16, borderRadius: 14, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, color: c.ink, marginBottom: 12, fontSize: 15 } as const;
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const field = { height: 52, paddingHorizontal: 15, borderRadius: 12, backgroundColor: c.pale, borderWidth: 1, borderColor: c.line, color: c.ink, marginBottom: 11, fontSize: 14 } as const;
+  const googleWebId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '';
+  const googleAndroidId = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '';
+  const googleIosId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '';
+  const facebookAppId = process.env.EXPO_PUBLIC_FACEBOOK_APP_ID || '';
+  const googleConfigured = Platform.OS === 'web' ? Boolean(googleWebId) : Platform.OS === 'ios' ? Boolean(googleIosId) : Boolean(googleAndroidId);
+  const [googleRequest, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
+    webClientId: googleWebId, androidClientId: googleAndroidId, iosClientId: googleIosId,
+    scopes: ['openid', 'profile', 'email'], selectAccount: true,
+  }, { scheme: 'musa', path: 'auth' });
+  const [facebookRequest, facebookResponse, promptFacebook] = Facebook.useAuthRequest({
+    clientId: facebookAppId, scopes: ['public_profile', 'email'], responseType: AuthSession.ResponseType.Token,
+  }, { scheme: 'musa', path: 'auth' });
 
-  return <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 26, paddingVertical: 36, backgroundColor: c.pale }} keyboardShouldPersistTaps="handled">
-    <View style={{ marginBottom: 42 }}>
-      <Brand colors={c} />
-      <View style={{ width: 42, height: 3, backgroundColor: c.rose, marginTop: 28, borderRadius: 3 }} />
-      <Text style={{ color: c.ink, fontSize: 32, lineHeight: 38, fontWeight: '800', marginTop: 17 }}>{register ? 'Tu música empieza aquí.' : 'Vuelve a tu música.'}</Text>
-      <Text style={{ color: c.muted, fontSize: 14, marginTop: 10, lineHeight: 21 }}>{register ? 'Crea tu cuenta y guarda lo que te mueve.' : 'Inicia sesión para seguir escuchando.'}</Text>
-    </View>
-    {register && <>
-      <TextInput value={displayName} onChangeText={setDisplayName} placeholder="Nombre" placeholderTextColor={c.muted} style={field} autoCapitalize="words" />
-      <TextInput value={username} onChangeText={setUsername} placeholder="Nombre de usuario" placeholderTextColor={c.muted} style={field} autoCapitalize="none" />
-    </>}
-    <TextInput value={email} onChangeText={setEmail} placeholder="Correo electrónico" placeholderTextColor={c.muted} style={field} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
-    <TextInput value={password} onChangeText={setPassword} placeholder="Contraseña (mínimo 8 caracteres)" placeholderTextColor={c.muted} style={field} secureTextEntry autoComplete={register ? 'new-password' : 'current-password'} />
-    {!!error && <Text accessibilityRole="alert" style={{ color: c.danger, marginBottom: 13, fontSize: 13 }}>{error}</Text>}
-    <Pressable disabled={busy} onPress={() => onSubmit({ displayName, username, email, password })} style={{ height: 54, borderRadius: 15, backgroundColor: c.wine, alignItems: 'center', justifyContent: 'center', opacity: busy ? .65 : 1, marginTop: 4 }}>
-      <Text style={{ color: c.ink, fontWeight: '800', fontSize: 15 }}>{busy ? 'Un momento…' : register ? 'Crear cuenta' : 'Iniciar sesión'}</Text>
-    </Pressable>
-    <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 21 }}>
-      <Text style={{ color: c.muted, fontSize: 13 }}>{register ? '¿Ya tienes cuenta? ' : '¿Primera vez en Musa? '}</Text>
-      <Pressable onPress={() => setMode(register ? 'login' : 'register')}><Text style={{ color: c.berry, fontSize: 13, fontWeight: '800' }}>{register ? 'Inicia sesión' : 'Regístrate'}</Text></Pressable>
+  React.useEffect(() => {
+    if (googleResponse?.type === 'success') {
+      const idToken = googleResponse.params.id_token;
+      if (idToken) { setProviderError(''); void onSocial('google', idToken); }
+      else setProviderError('Google no devolvió un token válido. Revisa la configuración OAuth.');
+    } else if (googleResponse?.type === 'error') setProviderError('Google no pudo completar el inicio de sesión.');
+  }, [googleResponse]);
+  React.useEffect(() => {
+    if (facebookResponse?.type === 'success') {
+      const accessToken = facebookResponse.authentication?.accessToken || facebookResponse.params.access_token;
+      if (accessToken) { setProviderError(''); void onSocial('facebook', accessToken); }
+      else setProviderError('Facebook no devolvió un token válido. Revisa la configuración OAuth.');
+    } else if (facebookResponse?.type === 'error') setProviderError('Facebook no pudo completar el inicio de sesión.');
+  }, [facebookResponse]);
+
+  const validate = () => {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!emailPattern.test(normalizedEmail) || normalizedEmail.length > 254) return 'Escribe un correo electrónico válido.';
+    if (password.length < 8 || password.length > 128) return 'La contraseña debe tener entre 8 y 128 caracteres.';
+    if (register) {
+      if (displayName.trim().length < 2 || displayName.trim().length > 60) return 'Tu nombre debe tener entre 2 y 60 caracteres.';
+      if (!/^[a-zA-Z0-9_]{3,24}$/.test(username.trim())) return 'El usuario debe tener 3–24 letras, números o guiones bajos.';
+      if (password !== passwordConfirm) return 'Las contraseñas no coinciden.';
+    }
+    return '';
+  };
+  const social = async (provider: SocialProvider) => {
+    setProviderError('');
+    try { if (provider === 'google') await promptGoogle(); else await promptFacebook(); }
+    catch { setProviderError('No se pudo abrir el inicio de sesión. Inténtalo otra vez.'); }
+  };
+  const verifyEmail = verification?.email || email.trim().toLowerCase();
+  const verifying = Boolean(verification);
+  const submit = () => {
+    if (busy || submitLock.current) return;
+    const message = validate();
+    setFormError(message);
+    if (message) return;
+    submitLock.current = true;
+    void onSubmit({ displayName: displayName.trim(), username: username.trim().toLowerCase(), email: email.trim().toLowerCase(), password })
+      .finally(() => { submitLock.current = false; });
+  };
+  const heading = verifying ? 'Confirma tu correo.' : register ? 'Tu música empieza aquí.' : 'Vuelve a tu música.';
+
+  return <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 28, backgroundColor: c.pale }} keyboardShouldPersistTaps="handled">
+    <View style={{ width: '100%', maxWidth: 450, alignSelf: 'center', backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, borderRadius: 24, padding: 28, shadowColor: '#000', shadowOpacity: .18, shadowRadius: 22, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
+      <View style={{ alignItems: 'center', marginBottom: 24 }}>
+        <Brand colors={c} />
+        <Text style={{ color: c.ink, fontSize: 30, lineHeight: 36, fontWeight: '800', marginTop: 28, textAlign: 'center' }}>{heading}</Text>
+        <Text style={{ color: c.muted, fontSize: 14, marginTop: 8, lineHeight: 21, textAlign: 'center' }}>{verifying ? 'Escribe el código de seis dígitos para activar tu cuenta Musa.' : register ? 'Crea tu cuenta y guarda lo que te mueve.' : 'Inicia sesión para seguir escuchando.'}</Text>
+      </View>
+
+      {verifying ? <>
+        <Text style={{ color: c.ink, fontSize: 12, fontWeight: '700', marginBottom: 7 }}>Código de verificación</Text>
+        <TextInput value={code} onChangeText={v => setCode(v.replace(/\D/g, '').slice(0, 6))} placeholder="000000" placeholderTextColor={c.muted} style={{ ...field, textAlign: 'center', letterSpacing: 9, fontSize: 21, fontWeight: '800' }} keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} />
+        {!!verification?.verificationCode && <View style={{ backgroundColor: c.pale, borderRadius: 12, padding: 12, marginBottom: 12 }}><Text style={{ color: c.muted, fontSize: 11, textAlign: 'center' }}>Código para desarrollo local</Text><Text selectable style={{ color: c.berry, fontSize: 20, letterSpacing: 5, fontWeight: '800', textAlign: 'center', marginTop: 4 }}>{verification.verificationCode}</Text></View>}
+        {!verification?.verificationCode && !verification?.deliveryPending && <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18, marginBottom: 12, textAlign: 'center' }}>Enviamos un código a {verification?.email}. Revisa tu bandeja de entrada y correo no deseado.</Text>}
+        {!!verification?.deliveryPending && <Text style={{ color: c.danger, fontSize: 12, lineHeight: 18, marginBottom: 12, textAlign: 'center' }}>No pudimos enviar el correo. Puedes volver a solicitar el código.</Text>}
+        {!!error && <Text accessibilityRole="alert" style={{ color: c.danger, marginBottom: 12, fontSize: 12 }}>{error}</Text>}
+        <AuthAction colors={c} disabled={busy || code.length !== 6} label={busy ? 'Verificando…' : 'Verificar correo'} onPress={() => void onVerify(verifyEmail, code)} />
+        <Pressable disabled={busy} onPress={() => void onResend(verifyEmail)} style={{ padding: 12, alignItems: 'center' }}><Text style={{ color: c.berry, fontWeight: '700' }}>Reenviar código</Text></Pressable>
+        <Pressable onPress={onCancelVerification} style={{ padding: 8, alignItems: 'center' }}><Text style={{ color: c.muted, fontSize: 12 }}>Volver al inicio de sesión</Text></Pressable>
+      </> : <>
+        {register && <>
+          <Text style={{ color: c.ink, fontSize: 12, fontWeight: '700', marginBottom: 7 }}>Nombre</Text>
+          <TextInput value={displayName} onChangeText={setDisplayName} placeholder="Cómo te llamamos" placeholderTextColor={c.muted} style={field} autoCapitalize="words" maxLength={60} autoComplete="name" />
+          <Text style={{ color: c.ink, fontSize: 12, fontWeight: '700', marginBottom: 7 }}>Nombre de usuario</Text>
+          <TextInput value={username} onChangeText={v => setUsername(v.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 24))} placeholder="tu_usuario" placeholderTextColor={c.muted} style={field} autoCapitalize="none" autoComplete="username-new" maxLength={24} />
+        </>}
+        <Text style={{ color: c.ink, fontSize: 12, fontWeight: '700', marginBottom: 7 }}>Correo electrónico</Text>
+        <TextInput value={email} onChangeText={setEmail} placeholder="tu@correo.com" placeholderTextColor={c.muted} style={field} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+        <Text style={{ color: c.ink, fontSize: 12, fontWeight: '700', marginBottom: 7 }}>Contraseña</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 11 }}>
+          <TextInput value={password} onChangeText={setPassword} placeholder="Mínimo 8 caracteres" placeholderTextColor={c.muted} style={{ ...field, flex: 1, marginBottom: 0 }} secureTextEntry={!showPassword} autoComplete={register ? 'new-password' : 'current-password'} maxLength={128} />
+          <Pressable onPress={() => setShowPassword(v => !v)} accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} style={{ position: 'absolute', right: 13, padding: 7 }}><Text style={{ color: c.berry, fontSize: 11, fontWeight: '700' }}>{showPassword ? 'Ocultar' : 'Mostrar'}</Text></Pressable>
+        </View>
+        {register && <>
+          <Text style={{ color: c.ink, fontSize: 12, fontWeight: '700', marginBottom: 7 }}>Repite tu contraseña</Text>
+          <TextInput value={passwordConfirm} onChangeText={setPasswordConfirm} placeholder="Confirma la contraseña" placeholderTextColor={c.muted} style={field} secureTextEntry={!showPassword} autoComplete="new-password" maxLength={128} />
+        </>}
+        {!!formError && <Text accessibilityRole="alert" style={{ color: c.danger, marginBottom: 12, fontSize: 12 }}>{formError}</Text>}
+        {!!error && <Text accessibilityRole="alert" style={{ color: c.danger, marginBottom: 12, fontSize: 12 }}>{error}</Text>}
+        {!!providerError && <Text accessibilityRole="alert" style={{ color: c.danger, marginBottom: 12, fontSize: 12, textAlign: 'center' }}>{providerError}</Text>}
+        <AuthAction colors={c} disabled={busy} label={busy ? 'Un momento…' : register ? 'Crear cuenta' : 'Continuar'} onPress={submit} />
+        {!register && <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 11 }}><View style={{ flex: 1, height: 1, backgroundColor: c.line }} /><Text style={{ color: c.muted, paddingHorizontal: 12, fontSize: 12 }}>o continúa con</Text><View style={{ flex: 1, height: 1, backgroundColor: c.line }} /></View>
+          <AuthAction colors={c} outline disabled={busy || !googleConfigured || !googleRequest} label="Continuar con Google" icon="G" onPress={() => void social('google')} />
+          <AuthAction colors={c} outline disabled={busy || !facebookAppId || !facebookRequest} label="Continuar con Facebook" icon="f" onPress={() => void social('facebook')} />
+          <Pressable disabled={busy} onPress={() => { const value = email.trim().toLowerCase(); if (emailPattern.test(value)) void onResend(value); else setFormError('Escribe tu correo para reenviar un código pendiente.'); }} style={{ paddingVertical: 10, alignItems: 'center' }}><Text style={{ color: c.muted, fontSize: 11 }}>¿Tienes una cuenta pendiente? Reenviar código</Text></Pressable>
+          {(!googleConfigured || !facebookAppId) && <Text style={{ color: c.muted, fontSize: 10, lineHeight: 15, textAlign: 'center' }}>Activa Google y Facebook con credenciales OAuth en tu archivo local de entorno.</Text>}
+        </>}
+        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 17 }}>
+          <Text style={{ color: c.muted, fontSize: 12 }}>{register ? '¿Ya tienes cuenta? ' : '¿Primera vez en Musa? '}</Text>
+          <Pressable onPress={() => { setFormError(''); setMode(register ? 'login' : 'register'); }}><Text style={{ color: c.berry, fontSize: 12, fontWeight: '800' }}>{register ? 'Inicia sesión' : 'Regístrate'}</Text></Pressable>
+        </View>
+      </>}
     </View>
   </ScrollView>;
 }
-
 type User = { displayName: string; username: string; email: string; themeMode: ThemeMode };
 type Props = {
   colors: Palette; songs: Song[]; favorites: string[]; favoriteSongs: Song[]; query: string; setQuery: (v: string) => void;
@@ -47,13 +166,14 @@ type Props = {
   onAddToPlaylist: (v: Song) => void; goSearch: () => void; goProfile: () => void;
   user: User; themeMode: ThemeMode; onTheme: (v: ThemeMode) => void; onLogout: () => void;
 };
+const pageContent = (maxWidth: number) => ({ width: '100%' as const, maxWidth, alignSelf: 'center' as const });
 const titleStyle = (c: Palette) => ({ color: c.ink, fontSize: 19, fontWeight: '800' as const, marginBottom: 14 });
 
 export function Home(p: Props) {
   const c = p.colors;
   const featured = p.songs.slice(0, 8);
 
-  return <ScrollView contentContainerStyle={{ padding: 22, paddingTop: 13, paddingBottom: 24 }}>
+  return <ScrollView contentContainerStyle={{ ...pageContent(1160), padding: 22, paddingTop: 18, paddingBottom: 30 }}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 30 }}>
       <Brand colors={c} />
       <Pressable onPress={p.goProfile} accessibilityLabel="Abrir perfil" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
@@ -115,7 +235,7 @@ export function Home(p: Props) {
 
 export function Search(p: Props) {
   const c = p.colors;
-  return <ScrollView contentContainerStyle={{ padding: 22, paddingTop: 18, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+  return <ScrollView contentContainerStyle={{ ...pageContent(980), padding: 22, paddingTop: 18, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
     <Text style={{ color: c.ink, fontSize: 28, fontWeight: '800', marginBottom: 20 }}>Buscar</Text>
     <TextInput value={p.query} onChangeText={p.setQuery} placeholder="Canción, artista o álbum" placeholderTextColor={c.muted}
       style={{ height: 52, paddingHorizontal: 16, borderRadius: 15, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, color: c.ink, marginBottom: 24 }} returnKeyType="search" />
@@ -128,7 +248,7 @@ export function Search(p: Props) {
 
 export function Favorites(p: Props) {
   const c = p.colors;
-  return <ScrollView contentContainerStyle={{ padding: 22, paddingTop: 18, paddingBottom: 24 }}>
+  return <ScrollView contentContainerStyle={{ ...pageContent(980), padding: 22, paddingTop: 18, paddingBottom: 30 }}>
     <Text style={{ color: c.ink, fontSize: 27, fontWeight: '800', marginBottom: 7 }}>Tus Me gusta</Text>
     <Text style={{ color: c.muted, marginBottom: 21 }}>La música que quieres tener cerca.</Text>
     <View style={{ backgroundColor: c.wine, borderRadius: 19, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 15, marginBottom: 22, borderWidth: 1, borderColor: c.line }}>
@@ -150,7 +270,7 @@ export function Profile(p: Props) {
   }
 
   const nextTheme = p.themeMode === 'dark' ? 'light' : 'dark';
-  return <ScrollView contentContainerStyle={{ padding: 22, paddingTop: 18, paddingBottom: 24 }}>
+  return <ScrollView contentContainerStyle={{ ...pageContent(760), padding: 22, paddingTop: 18, paddingBottom: 30 }}>
     <Text style={{ color: c.ink, fontSize: 27, fontWeight: '800', marginBottom: 26 }}>Tu perfil</Text>
     <View style={{ alignItems: 'center', marginBottom: 26 }}>
       <View style={{ width: 82, height: 82, borderRadius: 27, backgroundColor: c.wine, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
