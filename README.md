@@ -102,6 +102,16 @@ git switch -c feature/nombre-de-la-funcion</code></pre>
 
 La rama de función se integra en **develop** mediante un PR. Cuando un conjunto de cambios esté listo, se abre un PR de **develop** a **main**.
 
+## 🔐 Cuentas y acceso social
+
+El registro valida nombre, usuario único, correo y contraseña; Musa evita duplicados aunque cambien las mayúsculas. Al registrarte se solicita un código de verificación y solo una cuenta verificada puede iniciar sesión. Google y Facebook se activan al configurar OAuth; la API valida los tokens y conserva una única identidad por proveedor.
+
+1. Copia .env.example a .env en la raíz y añade los IDs de cliente de Google y el ID/secreto de la app de Facebook.
+2. Copia frontend/mobile/.env.example a frontend/mobile/.env y añade los IDs públicos. Para abrir Musa en un teléfono, usa la IP local de tu PC en EXPO_PUBLIC_API_URL.
+3. Reinicia Docker y Expo después de editar los archivos de entorno.
+
+Los archivos .env están excluidos de Git. Configura RESEND_API_KEY y RESEND_FROM_EMAIL en el .env de la raíz para enviar códigos reales. Resend requiere un remitente verificado. Sin estas variables, Musa muestra un código local solo durante el desarrollo; en producción el registro se bloquea. OAuth en iOS/Android requiere configurar los URI y plataformas permitidos en Google Cloud Console o Meta for Developers.
+
 ---
 
 <div align="center"><sub>Hecho con ♫ y mucho cariño · Musa está creciendo</sub></div>

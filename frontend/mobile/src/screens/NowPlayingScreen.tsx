@@ -53,7 +53,7 @@ export function NowPlayingScreen({ song, queue, colors: c, status, liked, notice
   return <View style={{ flex: 1, backgroundColor: c.playerBackground, overflow: 'hidden' }}>
     {background}
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.playerScrim }} />
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 25, paddingTop: 8, paddingBottom: 24, minHeight: '100%' }} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={{ width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: 25, paddingTop: 8, paddingBottom: 24, minHeight: '100%' }} showsVerticalScrollIndicator={false}>
       <View style={{ height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Cerrar reproductor"><Text style={{ color: c.playerText, fontSize: 31, lineHeight: 34 }}>⌄</Text></Pressable>
         <View style={{ alignItems: 'center' }}>

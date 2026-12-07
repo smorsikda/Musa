@@ -47,7 +47,7 @@ export function PlaylistsScreen(p: Props) {
 
   if (p.selectedPlaylist) {
     const detail = p.selectedPlaylist;
-    return <ScrollView contentContainerStyle={{ padding: 22, paddingTop: 16, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+    return <ScrollView contentContainerStyle={{ width: '100%', maxWidth: 960, alignSelf: 'center', padding: 22, paddingTop: 16, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
       <Pressable onPress={p.onClosePlaylist} accessibilityLabel="Volver a tus playlists" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 19 }}>
         <Text style={{ color: c.berry, fontSize: 22 }}>‹</Text><Text style={{ color: c.berry, fontSize: 13, fontWeight: '700' }}>Tu biblioteca</Text>
       </Pressable>
@@ -79,7 +79,7 @@ export function PlaylistsScreen(p: Props) {
     </ScrollView>;
   }
 
-  return <ScrollView contentContainerStyle={{ padding: 22, paddingTop: 18, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+  return <ScrollView contentContainerStyle={{ width: '100%', maxWidth: 960, alignSelf: 'center', padding: 22, paddingTop: 18, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
     <Text style={{ color: c.ink, fontSize: 28, fontWeight: '800' }}>Tu biblioteca</Text>
     <Text style={{ color: c.muted, fontSize: 13, marginTop: 5, marginBottom: 22 }}>Tus playlists y la música que quieres conservar.</Text>
     <View style={{ backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, borderRadius: 17, padding: 16, marginBottom: 23 }}>
