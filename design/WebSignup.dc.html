@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Web · Crear cuenta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none;transition:opacity .25s ease}
+a:hover{opacity:.85}
+input::placeholder{color:#7A5D65;opacity:1}
+</style>
+</helmet>
+<div style="width:100%;min-height:900px;display:flex;flex-wrap:wrap;background:#FDF8F8;color:#270F18;font-family:'Figtree',system-ui,sans-serif">
+
+<div style="position:relative;overflow:hidden;flex:1 1 520px;min-height:480px;box-sizing:border-box;padding:56px;background:#49202D;color:#FDF8F8;display:flex;flex-direction:column;justify-content:space-between">
+<svg aria-hidden="true" width="640" height="640" viewBox="0 0 640 640" fill="none" style="position:absolute;right:-180px;bottom:-200px">
+<circle cx="320" cy="320" r="312" stroke="#D0A0AA" stroke-opacity=".12" stroke-width="1.5"/>
+<circle cx="320" cy="320" r="246" stroke="#D0A0AA" stroke-opacity=".16" stroke-width="1.5"/>
+<circle cx="320" cy="320" r="180" stroke="#D0A0AA" stroke-opacity=".2" stroke-width="1.5"/>
+<circle cx="320" cy="320" r="114" stroke="#D0A0AA" stroke-opacity=".26" stroke-width="1.5"/>
+<circle cx="320" cy="320" r="56" fill="#713747"/>
+</svg>
+<a href="WebLogin.dc.html" aria-label="Musa" style="position:relative;display:flex;align-items:center;gap:10px">
+<div style="width:40px;height:40px;border-radius:12px;background:#713747;display:flex;align-items:center;justify-content:center">
+<div style="width:29px;height:29px;border-radius:50%;background:#D0A0AA;display:flex;align-items:center;justify-content:space-evenly">
+<span style="width:2px;height:13px;border-radius:2px;background:#49202D"></span>
+<span style="width:2px;height:26px;border-radius:2px;background:#49202D"></span>
+<span style="width:2px;height:18px;border-radius:2px;background:#49202D"></span>
+</div>
+</div>
+<span style="font-size:24px;font-weight:700;letter-spacing:-0.5px">musa</span>
+</a>
+<div style="position:relative;max-width:460px">
+<h1 style="margin:0 0 16px;font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:60px;line-height:1.05;letter-spacing:-1px">Tu espacio musical empieza aquí.</h1>
+<p style="margin:0;font-size:18px;line-height:1.5;color:#D0A0AA">Guarda lo que te gusta y descubre qué escuchan tus amigos.</p>
+</div>
+</div>
+
+<div style="flex:1 1 480px;box-sizing:border-box;padding:56px 32px;display:flex;align-items:center;justify-content:center">
+<div style="width:100%;max-width:400px">
+<h2 style="margin:0 0 8px;font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:40px;line-height:1.1;letter-spacing:-0.5px">Crea tu cuenta</h2>
+<p style="margin:0 0 28px;font-size:15px;color:#7A5D65">Solo te llevará un minuto.</p>
+
+<div style="margin-bottom:16px">
+<label for="nombre" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">Nombre</label>
+<input id="nombre" type="text" placeholder="Cómo te llamas" style="width:100%;box-sizing:border-box;height:56px;padding:0 20px;border:0;border-radius:20px;background:#F7ECEE;font-family:inherit;font-size:16px;color:#270F18">
+</div>
+<div style="margin-bottom:16px">
+<label for="usuario" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">Usuario</label>
+<div style="display:flex;align-items:center;height:56px;box-sizing:border-box;padding:0 20px;border-radius:20px;background:#F7ECEE">
+<span style="font-size:16px;color:#7A5D65">@</span>
+<input id="usuario" type="text" placeholder="usuario" style="flex:1;min-width:0;height:100%;padding:0 0 0 4px;border:0;outline:0;background:transparent;font-family:inherit;font-size:16px;color:#270F18">
+</div>
+</div>
+<div style="margin-bottom:16px">
+<label for="correo" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">Correo</label>
+<input id="correo" type="email" placeholder="tu@correo.com" style="width:100%;box-sizing:border-box;height:56px;padding:0 20px;border:0;border-radius:20px;background:#F7ECEE;font-family:inherit;font-size:16px;color:#270F18">
+</div>
+<div style="margin-bottom:18px">
+<label for="clave" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">Contraseña</label>
+<input id="clave" type="password" placeholder="Mínimo 8 caracteres" style="width:100%;box-sizing:border-box;height:56px;padding:0 20px;border:0;border-radius:20px;background:#F7ECEE;font-family:inherit;font-size:16px;color:#270F18">
+</div>
+
+<label style="display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:18px;font-size:14px;line-height:1.4;color:#7A5D65">
+<input type="checkbox" style="flex:none;width:22px;height:22px;margin:0;accent-color:#49202D">
+<span>Acepto los términos de uso y la política de privacidad.</span>
+</label>
+
+<a href="WebOnboarding.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:28px;background:#49202D;color:#FDF8F8;font-size:16px;font-weight:600;margin-bottom:24px">Crear cuenta</a>
+<div style="text-align:center;font-size:14px;color:#7A5D65">¿Ya tienes cuenta? <a href="WebLogin.dc.html" style="font-weight:600;color:#713747">Iniciar sesión</a></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

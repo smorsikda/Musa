@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Web · Resultados de búsqueda · Oscuro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none;transition:opacity .25s ease}
+a:hover{opacity:.85}
+button{transition:opacity .25s ease}
+button:hover{opacity:.85}
+</style>
+</helmet>
+<div style="width:100%;height:900px;display:flex;flex-direction:column;background:#1c0c12;color:#f7ecee;font-family:'Figtree',system-ui,sans-serif">
+<div style="flex:1;min-height:0;display:flex;flex-wrap:wrap">
+<div style="flex:0 0 240px;background:#241119">
+<dc-import name="WebSidebarDark" tab="search" hint-size="240px,600px"></dc-import>
+</div>
+<main style="flex:999 1 560px;min-width:0;overflow-y:auto;box-sizing:border-box;padding:40px 48px 48px">
+
+<div style="display:flex;align-items:center;gap:8px;box-sizing:border-box;height:60px;width:min(640px,100%);padding:0 10px 0 24px;border-radius:30px;background:#2c1621;margin-bottom:20px">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b99aa3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.5-4.5"/></svg>
+<input type="text" value="lu" aria-label="Buscar canciones, artistas o álbumes" style="flex:1;min-width:0;border:0;outline:0;background:transparent;font-family:inherit;font-size:17px;color:#f7ecee;margin-left:6px">
+<a href="WebSearchDark.dc.html" aria-label="Borrar búsqueda" style="flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b99aa3" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:40px">
+<button style="height:44px;padding:0 22px;border:0;border-radius:22px;background:#f0dde0;color:#1c0c12;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Todo</button>
+<button style="height:44px;padding:0 22px;border:0;border-radius:22px;background:#2c1621;color:#f0dde0;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Canciones</button>
+<button style="height:44px;padding:0 22px;border:0;border-radius:22px;background:#2c1621;color:#f0dde0;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Artistas</button>
+<button style="height:44px;padding:0 22px;border:0;border-radius:22px;background:#2c1621;color:#f0dde0;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Álbumes</button>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start">
+
+<div style="flex:1 1 320px;max-width:420px;min-width:0">
+<h2 style="margin:0 0 16px;font-size:22px;font-weight:600">Mejor resultado</h2>
+<a href="WebNowPlayingDark.dc.html" style="display:block;box-sizing:border-box;padding:24px;border-radius:32px;background:#f0dde0;margin-bottom:32px;box-shadow:0 22px 44px -24px rgba(0,0,0,.55)">
+<div style="width:112px;height:112px;border-radius:32px;margin-bottom:20px;background:radial-gradient(circle at 38% 36%, #713747 0 24%, transparent 24.5%), radial-gradient(circle at 46% 44%, #F0DDE0 0 30%, transparent 30.5%), #d0a0aa"></div>
+<div style="font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:34px;line-height:1.1;color:#1c0c12">Luna de abril</div>
+<div style="font-size:15px;color:#713747;margin-top:8px">Canción · Nora Sol</div>
+</a>
+
+<h2 style="margin:0 0 12px;font-size:22px;font-weight:600">Artistas</h2>
+<a href="WebArtistDark.dc.html" style="display:flex;align-items:center;gap:16px;padding:8px 0">
+<div style="flex:none;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 50% 50%, #49202D 0 7%, transparent 7.5%), radial-gradient(circle at 50% 28%, #F0DDE0 0 14%, transparent 14.5%), radial-gradient(circle at 72% 50%, #F0DDE0 0 14%, transparent 14.5%), radial-gradient(circle at 50% 72%, #F0DDE0 0 14%, transparent 14.5%), radial-gradient(circle at 28% 50%, #F0DDE0 0 14%, transparent 14.5%), #713747"></div>
+<div style="flex:1">
+<div style="font-size:16px;font-weight:600">Clara Luz</div>
+<div style="font-size:14px;color:#b99aa3;margin-top:3px">Artista</div>
+</div>
+</a>
+</div>
+
+<div style="flex:2 1 460px;min-width:0">
+<h2 style="margin:0 0 12px;font-size:22px;font-weight:600">Canciones</h2>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="2">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 12px;margin:0 -12px 4px;border-radius:20px">
+<a href="WebNowPlayingDark.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:16px">
+<div style="flex:none;width:56px;height:56px;border-radius:18px;background:{{r.art}}"></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.title}}</div>
+<div style="font-size:13px;color:#b99aa3;margin-top:3px">{{r.artist}} · {{r.album}}</div>
+</div>
+</a>
+<button aria-label="{{r.likeLabel}}" style="flex:none;width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="{{r.heartFill}}" stroke="{{r.heartStroke}}" stroke-width="1.7" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z"/></svg></button>
+<span style="flex:none;width:44px;text-align:right;font-size:14px;color:#b99aa3;font-variant-numeric:tabular-nums">{{r.time}}</span>
+</div>
+</sc-for>
+</div>
+
+</div>
+</main>
+</div>
+<dc-import name="WebPlayerDark" hint-size="100%,96px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [
+      { title: 'Luna de abril', artist: 'Nora Sol', album: 'Jardín nocturno', time: '3:42', liked: true, art: 'radial-gradient(circle at 38% 36%, #713747 0 24%, transparent 24.5%), radial-gradient(circle at 46% 44%, #F0DDE0 0 30%, transparent 30.5%), #d0a0aa' },
+      { title: 'Una flor más', artist: 'Clara Luz', album: 'Lo que vuelve', time: '2:58', liked: false, art: 'radial-gradient(circle at 50% 50%, #49202D 0 7%, transparent 7.5%), radial-gradient(circle at 50% 28%, #F0DDE0 0 14%, transparent 14.5%), radial-gradient(circle at 72% 50%, #F0DDE0 0 14%, transparent 14.5%), radial-gradient(circle at 50% 72%, #F0DDE0 0 14%, transparent 14.5%), radial-gradient(circle at 28% 50%, #F0DDE0 0 14%, transparent 14.5%), #713747' }
+    ];
+    return {
+      rows: rows.map((s) => ({
+        ...s,
+        heartFill: s.liked ? '#d0a0aa' : 'none',
+        heartStroke: s.liked ? '#d0a0aa' : '#b99aa3',
+        likeLabel: s.liked ? 'Quitar de favoritos' : 'Guardar en favoritos'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

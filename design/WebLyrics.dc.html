@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Web · Letra</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none;transition:opacity .25s ease}
+a:hover{opacity:.85}
+button{transition:opacity .25s ease}
+button:hover{opacity:.85}
+</style>
+</helmet>
+<div style="width:100%;height:900px;box-sizing:border-box;padding:32px 56px;overflow-y:auto;background:#49202D;color:#FDF8F8;font-family:'Figtree',system-ui,sans-serif">
+
+<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px">
+<a href="WebNowPlaying.dc.html" style="display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 20px 0 14px;border-radius:22px;background:rgba(240,221,224,.12);color:#F0DDE0;font-size:14px;font-weight:500">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F0DDE0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Volver</a>
+<div style="font-size:11px;font-weight:600;letter-spacing:2px;color:#D0A0AA">LETRA</div>
+<button aria-label="Compartir letra" style="width:44px;height:44px;border:0;border-radius:50%;background:rgba(240,221,224,.12);display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F0DDE0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg></button>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start;justify-content:center">
+
+<div style="flex:1 1 320px;max-width:380px;min-width:0">
+<div style="width:min(320px,100%);aspect-ratio:1;border-radius:36px;margin-bottom:28px;background:radial-gradient(circle at 38% 36%, #713747 0 24%, transparent 24.5%), radial-gradient(circle at 46% 44%, #F0DDE0 0 30%, transparent 30.5%), #713747;box-shadow:0 32px 56px -26px rgba(0,0,0,.55)"></div>
+<h1 style="margin:0;font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:34px;line-height:1.1;letter-spacing:-0.5px">Luna de abril</h1>
+<div style="font-size:16px;color:#D0A0AA;margin-top:6px">Nora Sol</div>
+
+<div style="margin:28px 0 18px">
+<div style="position:relative;height:4px;border-radius:2px;background:rgba(240,221,224,.22)">
+<div style="width:38%;height:4px;border-radius:2px;background:#F0DDE0"></div>
+<div style="position:absolute;left:38%;top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#F0DDE0"></div>
+</div>
+<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:#D0A0AA;font-variant-numeric:tabular-nums"><span>1:24</span><span>3:42</span></div>
+</div>
+<div style="display:flex;align-items:center;justify-content:center;gap:12px">
+<button aria-label="Anterior" style="width:52px;height:52px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="#F0DDE0"><path d="M7 5h2v14H7zM20 5.5v13L10 12z"/></svg></button>
+<button aria-label="Pausar" style="width:64px;height:64px;border:0;border-radius:50%;background:#F0DDE0;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#49202D"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/></svg></button>
+<button aria-label="Siguiente" style="width:52px;height:52px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="#F0DDE0"><path d="M15 5h2v14h-2zM4 5.5v13L14 12z"/></svg></button>
+</div>
+</div>
+
+<div style="flex:1.4 1 460px;max-width:620px;min-width:0;padding-top:8px">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="8">
+<p style="margin:0 0 24px;font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:44px;line-height:1.2;letter-spacing:-0.5px;color:{{l.color}}">{{l.text}}</p>
+</sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const lines = [
+      'La luna de abril',
+      'se sienta en mi balcón,',
+      'y todo lo que dije',
+      'se vuelve una canción.',
+      'Deja la ventana abierta,',
+      'que entre lo que quiera entrar,',
+      'yo guardo este silencio',
+      'para volver a empezar.'
+    ];
+    const current = 3;
+    return {
+      lines: lines.map((text, i) => ({
+        text,
+        color: i === current ? '#FDF8F8' : i < current ? 'rgba(240,221,224,.4)' : 'rgba(240,221,224,.55)'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

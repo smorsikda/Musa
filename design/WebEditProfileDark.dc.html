@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Web · Editar perfil · Oscuro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none;transition:opacity .25s ease}
+a:hover{opacity:.85}
+button{transition:opacity .25s ease}
+button:hover{opacity:.85}
+</style>
+</helmet>
+<div style="width:100%;height:900px;display:flex;flex-direction:column;background:#1c0c12;color:#f7ecee;font-family:'Figtree',system-ui,sans-serif">
+<div style="flex:1;min-height:0;display:flex;flex-wrap:wrap">
+<div style="flex:0 0 240px;background:#241119">
+<dc-import name="WebSidebarDark" tab="profile" hint-size="240px,600px"></dc-import>
+</div>
+<main style="flex:999 1 560px;min-width:0;overflow-y:auto;box-sizing:border-box;padding:40px 48px 48px">
+
+<a href="WebSettingsDark.dc.html" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 12px;border-radius:22px;background:#2c1621;color:#f0dde0;font-size:14px;font-weight:500;margin-bottom:24px">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f0dde0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Ajustes</a>
+<h1 style="margin:0 0 36px;font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:56px;line-height:1.05;letter-spacing:-1px">Editar perfil</h1>
+
+<div style="display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;max-width:960px">
+
+<div style="flex:none;display:flex;flex-direction:column;align-items:center;gap:16px;width:200px">
+<div style="position:relative;width:136px;height:136px">
+<div style="width:136px;height:136px;border-radius:44px;background:#f0dde0;color:#49202d;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:64px;box-shadow:0 20px 36px -20px rgba(0,0,0,.55)">R</div>
+<button aria-label="Cambiar foto" style="position:absolute;right:-8px;bottom:-8px;width:48px;height:48px;box-sizing:border-box;border:3px solid #1c0c12;border-radius:50%;background:#49202d;display:flex;align-items:center;justify-content:center;cursor:pointer">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f0dde0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>
+</button>
+</div>
+<div style="font-size:13px;color:#b99aa3">Cambiar foto</div>
+</div>
+
+<div style="flex:1 1 380px;max-width:560px;min-width:0">
+<div style="margin-bottom:20px">
+<label for="nombre" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">Nombre</label>
+<input id="nombre" type="text" value="Rei" style="width:100%;box-sizing:border-box;height:56px;padding:0 20px;border:0;border-radius:20px;background:#2c1621;font-family:inherit;font-size:16px;color:#f7ecee">
+</div>
+<div style="margin-bottom:20px">
+<label for="usuario" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">Usuario</label>
+<div style="display:flex;align-items:center;height:56px;box-sizing:border-box;padding:0 20px;border-radius:20px;background:#2c1621">
+<span style="font-size:16px;color:#b99aa3">@</span>
+<input id="usuario" type="text" value="rei" style="flex:1;min-width:0;height:100%;padding:0 0 0 4px;border:0;outline:0;background:transparent;font-family:inherit;font-size:16px;color:#f7ecee">
+</div>
+</div>
+<div style="margin-bottom:32px">
+<label for="bio" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">Bio</label>
+<textarea id="bio" rows="3" style="width:100%;box-sizing:border-box;padding:16px 20px;border:0;border-radius:20px;background:#2c1621;font-family:inherit;font-size:16px;line-height:1.4;color:#f7ecee;resize:none">Tu música, a tu manera</textarea>
+</div>
+<div style="display:flex;align-items:center;gap:16px">
+<a href="WebProfileDark.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;padding:0 36px;border-radius:28px;background:#f0dde0;color:#1c0c12;font-size:16px;font-weight:600">Guardar cambios</a>
+<a href="WebProfileDark.dc.html" style="display:flex;align-items:center;height:56px;padding:0 12px;font-size:15px;font-weight:500;color:#d0a0aa">Cancelar</a>
+</div>
+</div>
+
+</div>
+</main>
+</div>
+<dc-import name="WebPlayerDark" hint-size="100%,96px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
