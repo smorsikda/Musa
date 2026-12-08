@@ -1,7 +1,7 @@
 import type { Song } from '../songs';
 
 const pages = [
-  'home', 'search', 'album', 'artist', 'favorites', 'library', 'profile',
+  'home', 'search', 'album', 'artist', 'favorites', 'library', 'playlist', 'profile',
   'settings', 'login', 'signup', 'onboarding', 'now-playing', 'queue',
 ] as const;
 

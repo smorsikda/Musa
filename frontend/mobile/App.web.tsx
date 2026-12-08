@@ -5,14 +5,14 @@ import { MusaProvider, useMusa } from './src/web/state';
 import { Sidebar } from './src/web/ui';
 import { Login, Onboarding, Signup } from './src/web/pages/Access';
 import { Profile, Settings } from './src/web/pages/Account';
-import { Album, Artist, Favorites, Home, Library, Search } from './src/web/pages/Browse';
+import { Album, Artist, Favorites, Home, Library, Playlist, Search } from './src/web/pages/Browse';
 import { NowPlaying, PlayerBar, Queue } from './src/web/pages/Player';
 
 const standalone: Partial<Record<Page, () => ReactNode>> = {
   login: Login, signup: Signup, onboarding: Onboarding, 'now-playing': NowPlaying, queue: Queue,
 };
 const inShell: Partial<Record<Page, () => ReactNode>> = {
-  home: Home, search: Search, album: Album, artist: Artist, favorites: Favorites, library: Library,
+  home: Home, search: Search, album: Album, artist: Artist, favorites: Favorites, library: Library, playlist: Playlist,
   profile: Profile, settings: Settings,
 };
 

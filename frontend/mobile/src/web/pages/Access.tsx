@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { genres } from '../model';
 import { Brand, Link, Rings } from '../ui';
 import { useMusa } from '../state';
+import { useSocialSignIn } from '../../useSocialSignIn';
 
 function AccessShell({ children, headline = 'Tu música, a tu manera.', copy = 'Escucha, guarda y comparte con quienes quieres.' }: { children: ReactNode; headline?: string; copy?: string }) {
   return <div className="access">
@@ -13,6 +14,40 @@ function AccessShell({ children, headline = 'Tu música, a tu manera.', copy = '
 
 function Field({ label, type = 'text', value, onChange, placeholder, autoComplete }: { label: string; type?: string; value: string; onChange: (value: string) => void; placeholder: string; autoComplete?: string }) {
   return <label className="field"><span>{label}</span><input type={type} value={value} placeholder={placeholder} autoComplete={autoComplete} onChange={(event) => onChange(event.target.value)} /></label>;
+}
+
+function SocialSignIn() {
+  const { authenticateSocial, authBusy } = useMusa();
+  const social = useSocialSignIn((provider, credential) => { void authenticateSocial(provider, credential); });
+  return <div className="social">
+    <p className="divider"><span>o continúa con</span></p>
+    <button type="button" className="btn outline" disabled={authBusy || !social.google} onClick={() => void social.start('google')}>Continuar con Google</button>
+    <button type="button" className="btn outline" disabled={authBusy || !social.facebook} onClick={() => void social.start('facebook')}>Continuar con Facebook</button>
+    {social.error && <p role="alert" className="form-error">{social.error}</p>}
+    {!social.configured && <p className="alt">Activa Google y Facebook con credenciales OAuth en tu archivo local de entorno.</p>}
+  </div>;
+}
+
+function Verify() {
+  const { verification, verifyEmail, resendVerification, cancelVerification, authBusy, authError } = useMusa();
+  const [code, setCode] = useState('');
+  if (!verification) return null;
+  const submit = (event: FormEvent) => { event.preventDefault(); if (code.length === 6) void verifyEmail(code); };
+  return <AccessShell>
+    <form onSubmit={submit}>
+      <h2>Confirma tu correo</h2>
+      <p className="lead" style={{ marginTop: -8 }}>Escribe el código de seis dígitos que enviamos a {verification.email}.</p>
+      <label className="field code"><span>Código de verificación</span><input inputMode="numeric" autoComplete="one-time-code" value={code} placeholder="000000" onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} /></label>
+      {verification.verificationCode && <p className="alt">Código para desarrollo local: <strong>{verification.verificationCode}</strong></p>}
+      {verification.deliveryPending && <p className="alt">No pudimos enviar el correo. Puedes volver a solicitar el código.</p>}
+      {authError && <p role="alert" className="form-error">{authError}</p>}
+      <button type="submit" className="btn" disabled={code.length !== 6 || authBusy}>{authBusy ? 'Verificando…' : 'Verificar correo'}</button>
+      <div className="row-buttons" style={{ justifyContent: 'center' }}>
+        <button type="button" className="link" disabled={authBusy} onClick={() => void resendVerification()}>Reenviar código</button>
+        <button type="button" className="link" onClick={cancelVerification}>Usar otro correo</button>
+      </div>
+    </form>
+  </AccessShell>;
 }
 
 export function Login() {
@@ -31,12 +66,18 @@ export function Login() {
       </div>
       {authError && <p role="alert" className="form-error">{authError}</p>}
       <button type="submit" className="btn" disabled={!complete || authBusy}>{authBusy ? 'Entrando…' : 'Entrar'}</button>
+      <SocialSignIn />
       <p className="alt">¿Aún no tienes cuenta? <Link page="signup">Crear cuenta</Link></p>
     </form>
   </AccessShell>;
 }
 
 export function Signup() {
+  const { verification } = useMusa();
+  return verification ? <Verify /> : <SignupForm />;
+}
+
+function SignupForm() {
   const { authenticate, authBusy, authError } = useMusa();
   const [name, setName] = useState(''), [username, setUsername] = useState(''), [email, setEmail] = useState(''), [password, setPassword] = useState(''), [accepted, setAccepted] = useState(false);
   const handle = username.trim().replace(/^@/, '');
@@ -56,6 +97,7 @@ export function Signup() {
       <label className="check"><input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />Acepto los términos de uso y la política de privacidad.</label>
       {authError && <p role="alert" className="form-error">{authError}</p>}
       <button type="submit" className="btn" disabled={!complete || authBusy}>{authBusy ? 'Creando…' : 'Crear cuenta'}</button>
+      <SocialSignIn />
       <p className="alt">¿Ya tienes cuenta? <Link page="login">Iniciar sesión</Link></p>
     </form>
   </AccessShell>;

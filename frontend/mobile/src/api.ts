@@ -10,6 +10,10 @@ export type ThemeMode = 'light' | 'dark';
 export type User = { id: string; displayName: string; username: string; email: string; themeMode: ThemeMode };
 export type ApiSong = Omit<Song, 'color' | 'sign'>;
 export type AuthInput = { displayName?: string; username?: string; email: string; password: string };
+export type SocialProvider = 'google' | 'facebook';
+export type Verification = { email: string; verificationCode?: string; deliveryPending?: boolean };
+export type Playlist = { id: string; name: string; description: string; trackCount: number; artworkUrl?: string | null };
+export type PlaylistDetail = { playlist: Playlist; songs: Song[] };
 
 const swatches = ['#713747', '#A05F70', '#49202D', '#713747', '#49202D'];
 
@@ -40,13 +44,16 @@ export async function request<T>(path: string, token?: string | null, init: Requ
 }
 
 export function normalize(raw: ApiSong, index: number): Song {
-  return { ...raw, album: raw.album || 'Sencillo', color: swatches[index % swatches.length], sign: raw.title?.slice(0, 1).toUpperCase() || 'M' };
+  const streamUrl = raw.id.startsWith('audius-') ? API_URL + '/api/streams/' + encodeURIComponent(raw.id) : raw.streamUrl;
+  return { ...raw, streamUrl, album: raw.album || 'Sencillo', color: swatches[index % swatches.length], sign: raw.title?.slice(0, 1).toUpperCase() || 'M' };
 }
+
+export const playable = (songs: ApiSong[]) => songs.map(normalize).filter(song => Boolean(song.streamUrl));
 
 export const fetchSongs = async (token: string, term: string) => {
   const path = '/api/songs' + (term.trim() ? '?q=' + encodeURIComponent(term.trim()) : '');
   const result = await request<{ songs: ApiSong[] }>(path, token);
-  return result.songs.map(normalize);
+  return playable(result.songs);
 };
 
 export function formatTime(seconds: number) {

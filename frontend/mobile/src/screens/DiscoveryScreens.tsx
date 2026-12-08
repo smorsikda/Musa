@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import type { ScreenProps } from '../model';
 import type { Song } from '../songs';
 import { Button, Card, Field, headingFont, Label, Page, Title, Track, useUI } from '../ui';
@@ -404,6 +404,10 @@ function Library() {
   const favorites = ui.favoriteSongs;
   const albums = uniqueAlbums(favorites);
   const artists = distinctBy(favorites, (song) => song.artist);
+  const [name, setName] = useState('');
+  async function create() {
+    if (await ui.createPlaylist(name)) setName('');
+  }
   return (
     <Page>
       <Title>Tu biblioteca</Title>
@@ -413,12 +417,60 @@ function Library() {
           <>
             <LinkRow title="Hechas para ti" subtitle={`Favoritos · ${favorites.length} ${favorites.length === 1 ? 'canción' : 'canciones'}`}
               art={<View style={[styles.centered, styles.listCover, { backgroundColor: p.highlight }]}><Text style={{ color: p.onAction, fontSize: 26 }}>♥</Text></View>} onPress={() => ui.go('favorites')} />
+            {ui.playlists.map((list) => <LinkRow key={list.id} title={list.name} subtitle={`Lista · ${list.trackCount} ${list.trackCount === 1 ? 'canción' : 'canciones'}`}
+              art={<PlaylistCover artworkUrl={list.artworkUrl} />} onPress={() => ui.openPlaylist(list.id)} />)}
+            <View style={[styles.inline, { gap: 10, marginTop: 16 }]}>
+              <Field value={name} onChangeText={setName} placeholder="Nombre de la nueva lista" style={{ flex: 1 }} />
+              <Button label="Crear" onPress={() => void create()} />
+            </View>
           </>
         ) : null}
         {tab !== 'Listas' && !favorites.length ? <Label>Guarda canciones para armar tu biblioteca.</Label> : null}
         {tab === 'Álbumes' ? albums.map((song) => <LinkRow key={song.id} title={song.album} subtitle={song.artist} art={<DesignCover song={song} size={64} radius={20} />} onPress={() => ui.select(song, 'album')} />) : null}
         {tab === 'Artistas' ? artists.map((song) => <LinkRow key={song.id} title={song.artist} subtitle="Artista" art={<DesignCover song={song} size={64} radius={32} />} onPress={() => ui.select(song, 'artist')} />) : null}
       </View>
+    </Page>
+  );
+}
+
+function PlaylistCover({ artworkUrl, size = 64 }: { artworkUrl?: string | null; size?: number }) {
+  const p = useDiscoveryColors();
+  return (
+    <View style={[styles.centered, { width: size, height: size, borderRadius: size * .3, backgroundColor: p.action, overflow: 'hidden' }]}>
+      {artworkUrl ? <Image accessible={false} source={{ uri: artworkUrl }} style={{ width: size, height: size }} /> : <Text style={{ color: p.onAction, fontSize: size * .4 }}>♫</Text>}
+    </View>
+  );
+}
+
+function PlaylistPage() {
+  const ui = useUI();
+  const play = useOpenPlayer();
+  const detail = ui.playlist;
+  if (!detail) return <Page back><Label>Cargando la lista…</Label></Page>;
+  const { playlist, songs } = detail;
+  function remove() {
+    Alert.alert('Eliminar lista', `¿Eliminar “${playlist.name}”?`, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Eliminar', style: 'destructive', onPress: () => void ui.deletePlaylist(playlist.id) },
+    ]);
+  }
+  return (
+    <Page back>
+      <View style={{ alignItems: 'center', marginTop: 12 }}><PlaylistCover artworkUrl={playlist.artworkUrl} size={180} /></View>
+      <Title>{playlist.name}</Title>
+      <Label>{songs.length} {songs.length === 1 ? 'canción' : 'canciones'}{playlist.description ? ` · ${playlist.description}` : ''}</Label>
+      <View style={[styles.inline, { gap: 10, marginVertical: 16 }]}>
+        {songs.length ? <Button label="▶  Reproducir" onPress={() => play(songs[0], songs)} /> : null}
+        <Button label="Eliminar" secondary onPress={remove} />
+      </View>
+      {songs.length ? songs.map((song) => (
+        <View key={song.id} style={styles.inline}>
+          <View style={styles.flex}><Track song={song} /></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Quitar ${song.title} de la lista`} onPress={() => void ui.removeFromPlaylist(playlist.id, song.id)} style={{ padding: 10 }}>
+            <Label style={{ fontSize: 20 }}>×</Label>
+          </Pressable>
+        </View>
+      )) : <Label>Todavía está vacía. Abrí una canción y usá “+ Lista” para sumarla.</Label>}
     </Page>
   );
 }
@@ -431,6 +483,7 @@ export function DiscoveryScreen({ ui }: ScreenProps) {
     case 'album': return ui.selected ? <Album /> : null;
     case 'favorites': return <Favorites />;
     case 'library': return <Library />;
+    case 'playlist': return <PlaylistPage />;
     default: return null;
   }
 }

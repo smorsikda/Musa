@@ -7,6 +7,7 @@ import { DesignCover, RecordRings } from './discovery/Artwork';
 import { Back, Caption, Display, Link, Pill, RecordPage, Round, Spacer, row, vinyl } from './account-player/primitives';
 import { bringToFront, canContinueOnboarding } from './account-player/behavior';
 import { formatTime } from '../api';
+import { useSocialSignIn } from '../useSocialSignIn';
 
 const genres = ['Pop', 'Indie', 'Rock', 'Jazz', 'Electrónica', 'Folk', 'R&B', 'Clásica', 'Hip hop', 'Latina', 'Ambient', 'Soul'];
 export function AccountPlayerScreen({ ui }: ScreenProps) {
@@ -53,6 +54,31 @@ function AccessPage({ ui, title, subtitle, children }: ScreenProps & { title: st
  </Page>;
 }
 
+function SocialSignIn({ ui }: ScreenProps) {
+ const social = useSocialSignIn((provider, credential) => { void ui.authenticateSocial(provider, credential); });
+ return <View style={{ marginTop: 20, gap: 8 }}>
+  <View style={[row.center, { gap: 12 }]}><View style={{ flex: 1, height: 1, backgroundColor: ui.colors.line }} /><Caption>O CONTINÚA CON</Caption><View style={{ flex: 1, height: 1, backgroundColor: ui.colors.line }} /></View>
+  <Pill label="Continuar con Google" kind="outline" disabled={ui.authBusy || !social.google} onPress={() => void social.start('google')} />
+  <Pill label="Continuar con Facebook" kind="outline" disabled={ui.authBusy || !social.facebook} onPress={() => void social.start('facebook')} />
+  {social.error !== '' && <Text accessibilityRole="alert" style={{ color: ui.colors.accent, fontSize: 13 }}>{social.error}</Text>}
+  {!social.configured && <Label style={{ fontSize: 12, textAlign: 'center' }}>Activa Google y Facebook con credenciales OAuth en tu archivo local de entorno.</Label>}
+ </View>;
+}
+
+function Verify({ ui }: ScreenProps) {
+ const [code, setCode] = useState('');
+ const verification = ui.verification;
+ if (!verification) return null;
+ return <AccessPage ui={ui} title="Confirma tu correo" subtitle={`Escribe el código de seis dígitos que enviamos a ${verification.email}.`}>
+  <Field value={code} onChangeText={(value) => setCode(value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" accessibilityLabel="Código de verificación" style={{ textAlign: 'center', letterSpacing: 8, fontSize: 22 }} />
+  {verification.verificationCode ? <Label style={{ textAlign: 'center' }}>Código para desarrollo local: {verification.verificationCode}</Label> : null}
+  {verification.deliveryPending ? <Label style={{ textAlign: 'center' }}>No pudimos enviar el correo. Puedes volver a solicitar el código.</Label> : null}
+  {ui.authError !== '' && <Text accessibilityRole="alert" style={{ color: ui.colors.accent, fontSize: 14, marginTop: 8 }}>{ui.authError}</Text>}
+  <Pill label={ui.authBusy ? 'Verificando…' : 'Verificar correo'} disabled={code.length !== 6 || ui.authBusy} onPress={() => ui.verifyEmail(code)} style={{ marginTop: 8 }} />
+  <View style={[row.center, { justifyContent: 'center', marginTop: 12, gap: 16 }]}><Link label="Reenviar código" onPress={() => void ui.resendVerification()} /><Link label="Usar otro correo" onPress={ui.cancelVerification} /></View>
+ </AccessPage>;
+}
+
 function Login({ ui }: ScreenProps) {
  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [visible, setVisible] = useState(false);
  const complete = email.includes('@') && password !== '';
@@ -64,12 +90,14 @@ function Login({ ui }: ScreenProps) {
   <Link label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'} onPress={() => setVisible(!visible)} />
   {ui.authError !== '' && <Text accessibilityRole="alert" style={{ color: ui.colors.accent, fontSize: 14, marginTop: 8 }}>{ui.authError}</Text>}
   <Pill label={ui.authBusy ? 'Entrando…' : 'Entrar'} disabled={!complete || ui.authBusy} onPress={() => ui.authenticate('login', { email: email.trim(), password })} style={{ marginTop: 8 }} />
+  <SocialSignIn ui={ui} />
   <View style={[row.center, { justifyContent: 'center', marginTop: 12, gap: 4 }]}><Label>¿Aún no tienes cuenta?</Label><Link label="Crear cuenta" onPress={() => ui.go('signup')} /></View>
  </AccessPage>;
 }
 
 function Signup({ ui }: ScreenProps) {
  const [name, setName] = useState(''), [user, setUser] = useState(''), [email, setEmail] = useState(''), [password, setPassword] = useState(''), [accepted, setAccepted] = useState(false);
+ if (ui.verification) return <Verify ui={ui} />;
  const complete = name.trim() !== '' && user.trim() !== '' && email.includes('@') && password.length >= 8 && /^[a-z0-9_]{3,24}$/i.test(user.trim().replace(/^@/, '')) && accepted;
  return <AccessPage ui={ui} title="Crea tu cuenta" subtitle="Tu espacio musical empieza aquí.">
   <Field value={name} onChangeText={setName} placeholder="Cómo te llamas" accessibilityLabel="Nombre" />
@@ -82,6 +110,7 @@ function Signup({ ui }: ScreenProps) {
   </Pressable>
   {ui.authError !== '' && <Text accessibilityRole="alert" style={{ color: ui.colors.accent, fontSize: 14, marginTop: 8 }}>{ui.authError}</Text>}
   <Pill label={ui.authBusy ? 'Creando…' : 'Crear cuenta'} disabled={!complete || ui.authBusy} onPress={() => ui.authenticate('register', { displayName: name.trim(), username: user.trim().replace(/^@/, ''), email: email.trim(), password })} style={{ marginTop: 8 }} />
+  <SocialSignIn ui={ui} />
   <View style={[row.center, { justifyContent: 'center', marginTop: 12, gap: 4 }]}><Label>¿Ya tienes cuenta?</Label><Link label="Iniciar sesión" onPress={() => ui.go('login')} /></View>
  </AccessPage>;
 }
@@ -103,6 +132,7 @@ function NowPlaying({ ui, song }: ScreenProps & { song: Song }) {
  const liked = ui.favorites.includes(song.id);
  const progress = ui.duration > 0 ? Math.min(1, ui.position / ui.duration) : 0;
  const [barWidth, setBarWidth] = useState(0);
+ const [picking, setPicking] = useState(false);
  return <RecordPage>
   <View style={row.between}>
    <Back label="Cerrar reproductor" record />
@@ -134,7 +164,12 @@ function NowPlaying({ ui, song }: ScreenProps & { song: Song }) {
   <View style={[row.center, { justifyContent: 'center', gap: 8, marginTop: 20, flexWrap: 'wrap' }]}>
    <Pill label="Cola" kind="soft" record onPress={() => ui.go('queue')} style={{ minHeight: 44, paddingHorizontal: 22 }} />
    <Pill label="Artista" kind="soft" record onPress={() => ui.select(song, 'artist')} style={{ minHeight: 44, paddingHorizontal: 22 }} />
+   <Pill label="+ Lista" kind="soft" record selected={picking} onPress={() => setPicking(!picking)} style={{ minHeight: 44, paddingHorizontal: 22 }} />
   </View>
+  {picking && <View style={{ marginTop: 16, gap: 8 }}>
+   {ui.playlists.length ? ui.playlists.map((list) => <Pill key={list.id} label={list.name} kind="outline" record onPress={() => { setPicking(false); void ui.addToPlaylist(list.id, song); }} />)
+    : <Text style={{ color: vinyl.rose, fontSize: 14, textAlign: 'center' }}>Crea una lista en Tu biblioteca para guardar esta canción.</Text>}
+  </View>}
  </RecordPage>;
 }
 

@@ -83,7 +83,7 @@ export function Rings({ className = '' }: { className?: string }) {
 const navigation: { page: Page; label: string; icon: IconName; section: Page[] }[] = [
   { page: 'home', label: 'Inicio', icon: 'home', section: ['home'] },
   { page: 'search', label: 'Buscar', icon: 'search', section: ['search', 'artist', 'album'] },
-  { page: 'favorites', label: 'Favoritos', icon: 'heart', section: ['favorites', 'library'] },
+  { page: 'favorites', label: 'Favoritos', icon: 'heart', section: ['favorites', 'library', 'playlist'] },
   { page: 'profile', label: 'Perfil', icon: 'profile', section: ['profile', 'settings'] },
 ];
 
@@ -106,9 +106,9 @@ export function MoodPills<T extends string>({ values, current, onSelect }: { val
   return <div className="pills">{values.map((value) => <button key={value} type="button" aria-pressed={value === current} onClick={() => onSelect(value)}>{value}</button>)}</div>;
 }
 
-export function TrackTable({ songs, mode = 'full' }: { songs: Song[]; mode?: 'full' | 'album' | 'compact' }) {
+export function TrackTable({ songs, mode = 'full', onRemove }: { songs: Song[]; mode?: 'full' | 'album' | 'compact'; onRemove?: (song: Song) => void }) {
   const { active, duration, playCollection, navigate } = useMusa();
-  return <div className={`track-table track-table-${mode}`}>
+  return <div className={`track-table track-table-${mode} ${onRemove ? 'track-table-removable' : ''}`}>
     {mode !== 'compact' && <div className="track-grid track-header" aria-hidden="true"><span>#</span><span>TÍTULO</span>{mode === 'full' && <span className="track-album">ÁLBUM</span>}<span>TIEMPO</span><span /></div>}
     {songs.map((track, index) => (
       <div key={track.id} className={`track-grid track-row ${track.id === active?.id ? 'current' : ''}`}>
@@ -119,7 +119,7 @@ export function TrackTable({ songs, mode = 'full' }: { songs: Song[]; mode?: 'fu
         </button>
         {mode === 'full' && <Link className="track-album" page="album" id={albumId(track)}>{track.album}</Link>}
         <span className="track-duration">{track.id === active?.id && duration > 0 ? formatTime(duration) : ''}</span>
-        <Heart song={track} />
+        {onRemove ? <span className="track-actions"><Heart song={track} /><IconButton icon="close" label={`Quitar ${track.title} de la lista`} onClick={() => onRemove(track)} /></span> : <Heart song={track} />}
       </div>
     ))}
   </div>;

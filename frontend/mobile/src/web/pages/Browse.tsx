@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import type { Song } from '../../songs';
 import { albumId, distinctBy, moods, moodTerms, parseAlbumId } from '../model';
 import type { Mood } from '../model';
@@ -189,8 +190,10 @@ export function Favorites() {
 }
 
 export function Library() {
-  const { favoriteSongs } = useMusa();
+  const { favoriteSongs, playlists, createPlaylist } = useMusa();
   const [tab, setTab] = useState<'Listas' | 'Álbumes' | 'Artistas'>('Listas');
+  const [name, setName] = useState('');
+  const create = async (event: FormEvent) => { event.preventDefault(); if (await createPlaylist(name)) setName(''); };
   const albums = distinctBy(favoriteSongs, albumId);
   const artists = distinctBy(favoriteSongs, (song) => song.artist);
   return <>
@@ -198,9 +201,44 @@ export function Library() {
     <div className="tabs pills">{(['Listas', 'Álbumes', 'Artistas'] as const).map((name) => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}</div>
     {tab === 'Listas' && <div className="cards">
       <Link page="favorites" className="cover-card"><span className="art" style={{ width: 168, height: 168, borderRadius: 28, background: '#713747' }}><Icon name="heart" size={44} solid /></span><strong>Hechas para ti</strong><small>{favoriteSongs.length} {favoriteSongs.length === 1 ? 'canción' : 'canciones'}</small></Link>
+      {playlists.map((list) => <Link key={list.id} page="playlist" id={list.id} className="cover-card"><PlaylistArt url={list.artworkUrl} /><strong>{list.name}</strong><small>{list.trackCount} {list.trackCount === 1 ? 'canción' : 'canciones'}</small></Link>)}
     </div>}
+    {tab === 'Listas' && <form className="create-list" onSubmit={create}>
+      <input value={name} maxLength={80} placeholder="Nombre de la nueva lista" aria-label="Nombre de la nueva lista" onChange={(event) => setName(event.target.value)} />
+      <button type="submit" className="btn small" disabled={!name.trim()}><Icon name="plus" size={18} />Crear lista</button>
+    </form>}
     {tab !== 'Listas' && favoriteSongs.length === 0 && <Empty icon="heart" title="Tu biblioteca está vacía" subtitle="Guarda canciones para armarla." />}
     {tab === 'Álbumes' && <div className="cards">{albums.map((song) => <CoverCard key={albumId(song)} song={song} title={song.album} subtitle={song.artist} page="album" id={albumId(song)} />)}</div>}
     {tab === 'Artistas' && <div className="cards">{artists.map((song) => <CoverCard key={song.artist} round song={song} title={song.artist} subtitle="Artista" page="artist" id={song.artist} />)}</div>}
+  </>;
+}
+
+function PlaylistArt({ url, className = '' }: { url?: string | null; className?: string }) {
+  return <span className={`art ${className}`} style={{ background: '#49202D' }}>{url ? <img src={url} alt="" /> : <Icon name="music" size={44} />}</span>;
+}
+
+export function Playlist() {
+  const { playlist, playCollection, navigate, setShuffle, deletePlaylist, removeFromPlaylist } = useMusa();
+  if (!playlist) return <Loading />;
+  const { playlist: info, songs } = playlist;
+  const start = () => { playCollection(songs); navigate('now-playing'); };
+  const remove = () => { if (window.confirm(`¿Eliminar “${info.name}”?`)) void deletePlaylist(info.id); };
+  return <>
+    <Back page="library">Tu biblioteca</Back>
+    <div className="detail-head">
+      <PlaylistArt url={info.artworkUrl} className="art-lg" />
+      <div>
+        <p className="eyebrow">LISTA</p>
+        <h1>{info.name}</h1>
+        <p>{songs.length} {songs.length === 1 ? 'canción' : 'canciones'}{info.description ? ` · ${info.description}` : ''}</p>
+        <div className="actions">
+          <button type="button" className="btn" disabled={!songs.length} onClick={start}><Icon name="play" size={18} solid />Reproducir</button>
+          <button type="button" className="btn outline" disabled={!songs.length} onClick={() => { setShuffle(true); start(); }}><Icon name="shuffle" size={18} />Aleatorio</button>
+          <button type="button" className="btn outline" onClick={remove}>Eliminar lista</button>
+        </div>
+      </div>
+    </div>
+    {songs.length ? <TrackTable songs={songs} onRemove={(song) => void removeFromPlaylist(info.id, song.id)} />
+      : <Empty icon="music" title="Todavía está vacía" subtitle="Abre una canción y usa “Agregar a lista” para sumarla." />}
   </>;
 }

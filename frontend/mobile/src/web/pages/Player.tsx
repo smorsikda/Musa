@@ -26,6 +26,15 @@ function NoSong() {
   return <div className="record"><header className="record-top"><Back page="home">Volver</Back></header><p className="lead">Elige una canción para empezar a escuchar.</p></div>;
 }
 
+function AddToPlaylist({ song }: { song: Song }) {
+  const { playlists, addToPlaylist } = useMusa();
+  if (!playlists.length) return <Link page="library">Crear lista</Link>;
+  return <select className="add-to-list" value="" aria-label="Agregar a lista" onChange={(event) => { if (event.target.value) void addToPlaylist(event.target.value, song); }}>
+    <option value="">+ Agregar a lista</option>
+    {playlists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}
+  </select>;
+}
+
 export function NowPlaying() {
   const { active, queue, buffering } = useMusa();
   if (!active) return <NoSong />;
@@ -44,7 +53,7 @@ export function NowPlaying() {
         </div>
         <Progress />
         <Transport />
-        <nav className="record-links"><Link page="queue">Cola</Link></nav>
+        <nav className="record-links"><Link page="queue">Cola</Link><AddToPlaylist song={active} /></nav>
       </div>
       <div>
         <div className="section-head"><h2>A continuación</h2><small>{queue.length === 1 ? '1 canción' : `${queue.length} canciones`}</small></div>

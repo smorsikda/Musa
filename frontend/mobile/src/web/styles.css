@@ -20,7 +20,7 @@ body { background: #FDF8F8; }
 .musa * { box-sizing: border-box; }
 .musa a { color: inherit; text-decoration: none; transition: opacity .25s ease; }
 .musa a:hover, .musa button:hover:not(:disabled) { opacity: .85; }
-.musa button { font-family: inherit; color: inherit; cursor: pointer; transition: opacity .25s ease, background .25s ease; }
+:where(.musa) button { font-family: inherit; color: inherit; cursor: pointer; transition: opacity .25s ease, background .25s ease; }
 .musa button:disabled { opacity: .5; cursor: default; }
 .musa :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .musa input, .musa textarea { font-family: inherit; color: var(--ink); }
@@ -133,6 +133,16 @@ body { background: #FDF8F8; }
 
 /* empty and detail heads */
 .form-error { margin: 0; color: var(--link); font-size: 14px; }
+.social { display: flex; flex-direction: column; gap: 12px; }
+.social .divider { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--muted); font-size: 13px; }
+.social .divider::before, .social .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.field.code input { text-align: center; letter-spacing: 10px; font-size: 22px; font-weight: 600; }
+.create-list { display: flex; gap: 12px; max-width: 520px; margin-top: 24px; }
+.create-list input { flex: 1; min-width: 0; height: 48px; padding: 0 20px; border: 0; border-radius: 24px; background: var(--wash); font-size: 15px; }
+.track-actions { display: flex; align-items: center; }
+.track-table-removable .track-grid { grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1.4fr) 64px 92px; }
+.add-to-list { height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: rgba(240, 221, 224, .12); color: #F0DDE0; font-size: 14px; font-weight: 500; }
+.add-to-list option { color: #270F18; }
 .empty-state { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 56px 24px; text-align: center; color: var(--muted); }
 .empty-icon { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: var(--wash); color: var(--link); margin-bottom: 8px; }
 .empty-state h2 { color: var(--ink); }
@@ -252,6 +262,7 @@ body { background: #FDF8F8; }
   .hero { padding: 28px 24px; }
   .hero h2 { font-size: 30px; }
   .track-grid, .track-table-album .track-grid { grid-template-columns: minmax(0, 1fr) 56px 44px; }
+  .track-table-removable .track-grid { grid-template-columns: minmax(0, 1fr) 56px 92px; }
   .track-index, .track-album, .track-header .track-album { display: none; }
   .record { padding: 20px; }
   .record-body { gap: 32px; }

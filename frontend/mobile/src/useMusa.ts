@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import type { Song } from './songs';
-import { GENRES_KEY, THEME_KEY, TOKEN_KEY, fetchSongs, normalize, request } from './api';
-import type { ApiSong, AuthInput, ThemeMode, User } from './api';
+import { GENRES_KEY, THEME_KEY, TOKEN_KEY, fetchSongs, playable, request } from './api';
+import type { ApiSong, AuthInput, Playlist, PlaylistDetail, SocialProvider, ThemeMode, User, Verification } from './api';
 
 const NO_STREAM = 'Esta pista no tiene una transmisión disponible en Musa.';
 const message = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
@@ -15,6 +15,9 @@ export function useMusa() {
   const [themeMode, setThemeMode] = useState<ThemeMode>('light');
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [verification, setVerification] = useState<Verification | null>(null);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [openPlaylistDetail, setOpenPlaylistDetail] = useState<PlaylistDetail | null>(null);
   const [notice, setNotice] = useState('');
   const [genres, setGenres] = useState<string[]>([]);
   const [catalogue, setCatalogue] = useState<Song[]>([]);
@@ -32,6 +35,8 @@ export function useMusa() {
   const history = useRef<Song[]>([]);
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
+
+  useEffect(() => { setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined); }, []);
 
   useEffect(() => {
     let alive = true;
@@ -62,8 +67,11 @@ export function useMusa() {
     fetchSongs(token, '').then(value => { if (alive) setCatalogue(value); })
       .catch(error => { if (alive) setCatalogueError(message(error, 'No se pudo cargar el catálogo.')); });
     request<{ songs: ApiSong[] }>('/api/me/favorites', token)
-      .then(result => { if (alive) setFavoriteSongs(result.songs.map(normalize)); })
+      .then(result => { if (alive) setFavoriteSongs(playable(result.songs)); })
       .catch(error => { if (alive) setNotice(message(error, 'No se pudieron cargar tus favoritos.')); });
+    request<{ playlists: Playlist[] }>('/api/me/playlists', token)
+      .then(result => { if (alive) setPlaylists(result.playlists); })
+      .catch(error => { if (alive) setNotice(message(error, 'No se pudieron cargar tus playlists.')); });
     return () => { alive = false; };
   }, [token]);
 
@@ -87,19 +95,50 @@ export function useMusa() {
     return () => { alive = false; clearTimeout(timer); };
   }, [token, query]);
 
-  const authenticate = useCallback(async (mode: 'login' | 'register', input: AuthInput) => {
+  const authRequest = useCallback(async (path: string, body: object, fallback: string) => {
     setAuthBusy(true); setAuthError('');
     try {
-      const path = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
-      const result = await request<{ token: string; user: User }>(path, null, { method: 'POST', body: JSON.stringify(input) });
-      await AsyncStorage.multiSet([[TOKEN_KEY, result.token], [THEME_KEY, result.user.themeMode]]);
-      setToken(result.token); setUser(result.user); setThemeMode(result.user.themeMode);
-      return true;
+      return await request<{ token?: string; user?: User } & Partial<Verification> & { verificationRequired?: boolean; message?: string }>(path, null, { method: 'POST', body: JSON.stringify(body) });
     } catch (error) {
-      setAuthError(message(error, 'No se pudo iniciar sesión.'));
-      return false;
+      setAuthError(message(error, fallback));
+      return null;
     } finally { setAuthBusy(false); }
   }, []);
+
+  const acceptSession = useCallback(async (result: { token?: string; user?: User } | null) => {
+    if (!result?.token || !result.user) return false;
+    await AsyncStorage.multiSet([[TOKEN_KEY, result.token], [THEME_KEY, result.user.themeMode]]);
+    setVerification(null);
+    setToken(result.token); setUser(result.user); setThemeMode(result.user.themeMode);
+    return true;
+  }, []);
+
+  const authenticate = useCallback(async (mode: 'login' | 'register', input: AuthInput) => {
+    if (mode === 'login') return acceptSession(await authRequest('/api/auth/login', input, 'No se pudo iniciar sesión.'));
+    const result = await authRequest('/api/auth/register', input, 'No se pudo crear la cuenta.');
+    if (!result) return false;
+    if (!result.verificationRequired || !result.email) return acceptSession(result);
+    setVerification({ email: result.email, verificationCode: result.verificationCode, deliveryPending: result.deliveryPending });
+    if (result.message) setAuthError(result.message);
+    return false;
+  }, [authRequest, acceptSession]);
+
+  const verifyEmail = useCallback(async (code: string) => {
+    if (!verification) return false;
+    return acceptSession(await authRequest('/api/auth/verify-email', { email: verification.email, code }, 'No se pudo verificar el correo.'));
+  }, [verification, authRequest, acceptSession]);
+
+  const resendVerification = useCallback(async () => {
+    if (!verification) return;
+    const result = await authRequest('/api/auth/resend-verification', { email: verification.email }, 'No se pudo reenviar el código.');
+    if (result?.verificationRequired) setVerification({ email: verification.email, verificationCode: result.verificationCode, deliveryPending: result.deliveryPending });
+    if (result?.message) setAuthError(result.message);
+  }, [verification, authRequest]);
+
+  const cancelVerification = useCallback(() => { setVerification(null); setAuthError(''); }, []);
+
+  const authenticateSocial = useCallback(async (provider: SocialProvider, credential: string) =>
+    acceptSession(await authRequest('/api/auth/social', { provider, credential }, 'No se pudo validar la cuenta social.')), [authRequest, acceptSession]);
 
   const logout = useCallback(async () => {
     if (token) { try { await request('/api/auth/logout', token, { method: 'POST' }); } catch { /* The local session is cleared either way. */ } }
@@ -108,6 +147,7 @@ export function useMusa() {
     history.current = [];
     setToken(null); setUser(null); setThemeMode('light'); setActive(null); setQueue([]);
     setFavoriteSongs([]); setCatalogue([]); setResults([]); setQuery(''); setAuthError('');
+    setPlaylists([]); setOpenPlaylistDetail(null);
   }, [token, player]);
 
   const changeTheme = useCallback(async (next: ThemeMode) => {
@@ -144,6 +184,64 @@ export function useMusa() {
       setNotice(message(error, 'No se guardó el cambio.'));
     }
   }, [token, favoriteSongs]);
+
+  const playlistPath = (id: string) => '/api/me/playlists/' + encodeURIComponent(id);
+
+  const createPlaylist = useCallback(async (name: string) => {
+    if (!token || !name.trim()) return null;
+    try {
+      const result = await request<{ playlist: Playlist }>('/api/me/playlists', token, { method: 'POST', body: JSON.stringify({ name: name.trim() }) });
+      setPlaylists(old => [result.playlist, ...old]);
+      return result.playlist;
+    } catch (error) { setNotice(message(error, 'No se pudo crear la playlist.')); return null; }
+  }, [token]);
+
+  const openPlaylist = useCallback(async (id: string) => {
+    if (!token) return;
+    setOpenPlaylistDetail(null);
+    try {
+      const result = await request<{ playlist: Playlist; songs: ApiSong[] }>(playlistPath(id), token);
+      const summary = playlists.find(item => item.id === id);
+      setOpenPlaylistDetail({ playlist: { ...result.playlist, artworkUrl: summary?.artworkUrl }, songs: playable(result.songs) });
+    } catch (error) { setNotice(message(error, 'No se pudo abrir la playlist.')); }
+  }, [token, playlists]);
+
+  const deletePlaylist = useCallback(async (id: string) => {
+    if (!token) return false;
+    try {
+      await request(playlistPath(id), token, { method: 'DELETE' });
+      setPlaylists(old => old.filter(item => item.id !== id));
+      setOpenPlaylistDetail(current => current?.playlist.id === id ? null : current);
+      return true;
+    } catch (error) { setNotice(message(error, 'No se pudo eliminar la playlist.')); return false; }
+  }, [token]);
+
+  const addToPlaylist = useCallback(async (playlistId: string, song: Song) => {
+    if (!token) return;
+    try {
+      const result = await request<{ added: boolean }>(playlistPath(playlistId) + '/tracks', token, { method: 'POST', body: JSON.stringify({ songId: song.id }) });
+      const name = playlists.find(item => item.id === playlistId)?.name || 'la playlist';
+      if (!result.added) { setNotice('Esta canción ya está en ' + name + '.'); return; }
+      setPlaylists(old => old.map(item => item.id === playlistId ? { ...item, trackCount: item.trackCount + 1, artworkUrl: item.artworkUrl || song.artworkUrl } : item));
+      setOpenPlaylistDetail(current => current?.playlist.id === playlistId
+        ? { playlist: { ...current.playlist, trackCount: current.songs.length + 1, artworkUrl: current.playlist.artworkUrl || song.artworkUrl }, songs: [...current.songs, song] }
+        : current);
+      setNotice('Agregada a ' + name + '.');
+    } catch (error) { setNotice(message(error, 'No se pudo agregar la canción.')); }
+  }, [token, playlists]);
+
+  const removeFromPlaylist = useCallback(async (playlistId: string, songId: string) => {
+    if (!token) return;
+    try {
+      await request(playlistPath(playlistId) + '/tracks/' + encodeURIComponent(songId), token, { method: 'DELETE' });
+      setOpenPlaylistDetail(current => {
+        if (current?.playlist.id !== playlistId) return current;
+        const songs = current.songs.filter(song => song.id !== songId);
+        return { playlist: { ...current.playlist, trackCount: songs.length, artworkUrl: songs[0]?.artworkUrl || null }, songs };
+      });
+      setPlaylists(old => old.map(item => item.id === playlistId ? { ...item, trackCount: Math.max(0, item.trackCount - 1) } : item));
+    } catch (error) { setNotice(message(error, 'No se pudo quitar la canción.')); }
+  }, [token]);
 
   const findSongs = useCallback((term: string) => token ? fetchSongs(token, term) : Promise.resolve([] as Song[]), [token]);
 
@@ -202,6 +300,8 @@ export function useMusa() {
 
   return {
     booting, token, user, themeMode, authBusy, authError, authenticate, logout, changeTheme,
+    verification, verifyEmail, resendVerification, cancelVerification, authenticateSocial,
+    playlists, playlist: openPlaylistDetail, createPlaylist, openPlaylist, deletePlaylist, addToPlaylist, removeFromPlaylist,
     notice, setNotice, genres, toggleGenre, catalogue, catalogueError, forYou: recommended.length ? recommended : catalogue,
     query, setQuery, results, searching, findSongs, favoriteSongs, like,
     active, queue, setQueue, playing: status.playing, buffering: status.isBuffering, position: status.currentTime, duration: status.duration,

@@ -1,12 +1,16 @@
 import type { Song } from './songs';
-import type { AuthInput, User } from './api';
-export type Screen = 'home' | 'search' | 'favorites' | 'library' | 'artist' | 'album' | 'welcome' | 'login' | 'signup' | 'onboarding' | 'profile' | 'settings' | 'nowPlaying' | 'queue';
+import type { AuthInput, Playlist, PlaylistDetail, SocialProvider, User, Verification } from './api';
+export type Screen = 'home' | 'search' | 'favorites' | 'library' | 'playlist' | 'artist' | 'album' | 'welcome' | 'login' | 'signup' | 'onboarding' | 'profile' | 'settings' | 'nowPlaying' | 'queue';
 export type Palette = { bg: string; surface: string; wash: string; ink: string; muted: string; accent: string; blush: string; line: string };
 export type UIState = {
  screen: Screen; go: (screen: Screen) => void; reset: (screen: Screen) => void; back: () => void;
  dark: boolean; setDark: (value: boolean) => void; colors: Palette;
  user: User | null; authBusy: boolean; authError: string;
  authenticate: (mode: 'login' | 'register', input: AuthInput) => Promise<void>; logout: () => Promise<void>;
+ verification: Verification | null; verifyEmail: (code: string) => Promise<void>; resendVerification: () => Promise<void>; cancelVerification: () => void;
+ authenticateSocial: (provider: SocialProvider, credential: string) => Promise<void>;
+ playlists: Playlist[]; playlist: PlaylistDetail | null; createPlaylist: (name: string) => Promise<Playlist | null>; openPlaylist: (id: string) => void;
+ deletePlaylist: (id: string) => Promise<void>; addToPlaylist: (playlistId: string, song: Song) => Promise<void>; removeFromPlaylist: (playlistId: string, songId: string) => Promise<void>;
  songs: Song[]; forYou: Song[]; catalogueError: string;
  query: string; setQuery: (value: string) => void; results: Song[]; searching: boolean; findSongs: (term: string) => Promise<Song[]>;
  favorites: string[]; favoriteSongs: Song[]; like: (song: Song) => void;

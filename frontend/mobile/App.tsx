@@ -12,8 +12,8 @@ const palettes: { light: Palette; dark: Palette } = {
  light: { bg:'#FDF8F8', surface:'#F9EFF0', wash:'#F7ECEE', ink:'#270F18', muted:'#7A5D65', accent:'#49202D', blush:'#D0A0AA', line:'#E5C9CE' },
  dark: { bg:'#1C0C12', surface:'#2C1621', wash:'#361D28', ink:'#F7ECEE', muted:'#B99AA3', accent:'#A05F70', blush:'#D0A0AA', line:'#492D39' },
 };
-const tabs: { screen: Screen; label: string; icon: string }[] = [{screen:'home',label:'Inicio',icon:'⌂'},{screen:'search',label:'Buscar',icon:'⌕'},{screen:'favorites',label:'Favoritos',icon:'♡'},{screen:'profile',label:'Perfil',icon:'♙'}];
-const discovery: Screen[] = ['home','search','favorites','library','artist','album'];
+const tabs: { screen: Screen; label: string; icon: string }[] = [{screen:'home',label:'Inicio',icon:'⌂'},{screen:'search',label:'Buscar',icon:'⌕'},{screen:'favorites',label:'Favoritos',icon:'♡'},{screen:'library',label:'Biblioteca',icon:'▤'},{screen:'profile',label:'Perfil',icon:'♙'}];
+const discovery: Screen[] = ['home','search','favorites','library','playlist','artist','album'];
 const publicScreens: Screen[] = ['welcome','login','signup'];
 const fullScreen: Screen[] = [...publicScreens,'onboarding','nowPlaying','queue'];
 
@@ -28,13 +28,19 @@ export default function App() {
  const colors = dark ? palettes.dark : palettes.light;
  useEffect(() => { const subscription=BackHandler.addEventListener('hardwareBackPress',()=>{if(history.length===1)return false;setHistory(previous);return true;});return()=>subscription.remove(); },[history.length]);
  const go = (next: Screen) => setHistory(old => navigate(old,next));
- const context = screen === 'favorites' ? favoriteSongs : query.trim() ? results : catalogue;
+ const context = screen === 'favorites' ? favoriteSongs : screen === 'playlist' && musa.playlist ? musa.playlist.songs : query.trim() ? results : catalogue;
  const ui: UIState = {
   screen, go, reset: next => setHistory([next]), back: () => setHistory(previous),
   dark, setDark: value => { void musa.changeTheme(value ? 'dark' : 'light'); }, colors,
   user, authBusy: musa.authBusy, authError: musa.authError,
   authenticate: async (mode, input) => { if (await musa.authenticate(mode, input)) setHistory([mode === 'register' ? 'onboarding' : 'home']); },
   logout: async () => { await musa.logout(); setHistory(['welcome']); },
+  verification: musa.verification, cancelVerification: musa.cancelVerification, resendVerification: musa.resendVerification,
+  verifyEmail: async code => { if (await musa.verifyEmail(code)) setHistory(['onboarding']); },
+  authenticateSocial: async (provider, credential) => { if (await musa.authenticateSocial(provider, credential)) setHistory(['home']); },
+  playlists: musa.playlists, playlist: musa.playlist, createPlaylist: musa.createPlaylist, addToPlaylist: musa.addToPlaylist, removeFromPlaylist: musa.removeFromPlaylist,
+  openPlaylist: id => { void musa.openPlaylist(id); go('playlist'); },
+  deletePlaylist: async id => { if (await musa.deletePlaylist(id)) setHistory(previous); },
   songs: catalogue, forYou: musa.forYou, catalogueError: musa.catalogueError,
   query, setQuery: musa.setQuery, results, searching: musa.searching, findSongs: musa.findSongs,
   favorites: favoriteSongs.map(song => song.id), favoriteSongs, like: song => { void musa.like(song); },

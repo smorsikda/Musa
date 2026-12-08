@@ -22,10 +22,23 @@ services:
       context: .
       dockerfile: backend/api/Dockerfile
     restart: unless-stopped
+    volumes:
+      - ./backend/api/src:/app/backend/api/src:ro
+    command: ["npm", "--workspace", "@musa/api", "run", "dev"]
     environment:
       PORT: 4000
       DATABASE_URL: postgres://musa:musa_dev_password@database:5432/musa
       AUDIUS_API_KEY: ${AUDIUS_API_KEY:-}
+      NODE_ENV: ${NODE_ENV:-development}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+      GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:-}
+      GOOGLE_IOS_CLIENT_ID: ${GOOGLE_IOS_CLIENT_ID:-}
+      GOOGLE_ANDROID_CLIENT_ID: ${GOOGLE_ANDROID_CLIENT_ID:-}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+      FACEBOOK_GRAPH_VERSION: ${FACEBOOK_GRAPH_VERSION:-v27.0}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
     ports:
       - "4000:4000"
     depends_on:
