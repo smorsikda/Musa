@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import * as AuthSession from 'expo-auth-session';
+import * as WebBrowser from 'expo-web-browser';
 import * as Facebook from 'expo-auth-session/providers/facebook';
 import * as Google from 'expo-auth-session/providers/google';
 import type { SocialProvider } from './api';
+
+if (Platform.OS === 'web') WebBrowser.maybeCompleteAuthSession();
 
 const googleWebId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '';
 const googleAndroidId = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '';
