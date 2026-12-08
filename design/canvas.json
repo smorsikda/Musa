@@ -1,0 +1,894 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Album.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Álbum",
+      "w": 390,
+      "x": 5595,
+      "y": -964
+    },
+    "Artist.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Artista",
+      "w": 390,
+      "x": 2775,
+      "y": 0
+    },
+    "Dock.dc.html": {
+      "h": 170,
+      "is_interactive": true,
+      "title": "Dock: mini reproductor y navegación",
+      "w": 390,
+      "x": 326,
+      "y": 61
+    },
+    "EditProfile.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Editar perfil",
+      "w": 390,
+      "x": 5595,
+      "y": 0
+    },
+    "Favorites.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Favoritos",
+      "w": 390,
+      "x": 1736,
+      "y": -903
+    },
+    "Friends.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Amigos",
+      "w": 390,
+      "x": 4655,
+      "y": 0
+    },
+    "Library.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Tus listas",
+      "w": 390,
+      "x": 3245,
+      "y": 0
+    },
+    "Login.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Iniciar sesión",
+      "w": 390,
+      "x": 3245,
+      "y": -964
+    },
+    "Lyrics.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Letra",
+      "w": 390,
+      "x": 4185,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Inicio",
+      "w": 390,
+      "x": 326,
+      "y": -903
+    },
+    "NowPlaying.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Reproduciendo",
+      "w": 390,
+      "x": 1266,
+      "y": -903
+    },
+    "Onboarding.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Elige tus géneros",
+      "w": 390,
+      "x": 4185,
+      "y": -964
+    },
+    "Profile.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Perfil",
+      "w": 390,
+      "x": 2206,
+      "y": -903
+    },
+    "Queue.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Cola",
+      "w": 390,
+      "x": 3715,
+      "y": 0
+    },
+    "Search.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Buscar",
+      "w": 390,
+      "x": 796,
+      "y": -903
+    },
+    "SearchEmpty.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Sin resultados",
+      "w": 390,
+      "x": 5125,
+      "y": -964
+    },
+    "SearchResults.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Resultados",
+      "w": 390,
+      "x": 4655,
+      "y": -964
+    },
+    "Settings.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Ajustes",
+      "w": 390,
+      "x": 5125,
+      "y": 0
+    },
+    "Signup.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Crear cuenta",
+      "w": 390,
+      "x": 3715,
+      "y": -964
+    },
+    "WebAlbum.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Álbum",
+      "w": 1440,
+      "x": 1886,
+      "y": 4190
+    },
+    "WebFavorites.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Favoritos",
+      "w": 1440,
+      "x": 326,
+      "y": 2850
+    },
+    "WebFriends.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Amigos",
+      "w": 1440,
+      "x": 326,
+      "y": 5210
+    },
+    "WebHome.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Inicio",
+      "w": 1440,
+      "x": 326,
+      "y": 1830
+    },
+    "WebLibrary.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Tus listas",
+      "w": 1440,
+      "x": 3446,
+      "y": 4190
+    },
+    "WebLogin.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Iniciar sesión",
+      "w": 1440,
+      "x": 326,
+      "y": 4190
+    },
+    "WebNowPlaying.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Reproduciendo",
+      "w": 1440,
+      "x": 3446,
+      "y": 1830
+    },
+    "WebPlayer.dc.html": {
+      "h": 96,
+      "is_interactive": true,
+      "title": "Reproductor inferior (componente)",
+      "w": 1440,
+      "x": 3446,
+      "y": 3570
+    },
+    "WebProfile.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Perfil",
+      "w": 1440,
+      "x": 1886,
+      "y": 2850
+    },
+    "WebSearch.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Buscar",
+      "w": 1440,
+      "x": 1886,
+      "y": 1830
+    },
+    "WebSidebar.dc.html": {
+      "h": 600,
+      "is_interactive": true,
+      "title": "Barra lateral (componente)",
+      "w": 240,
+      "x": 3446,
+      "y": 2850
+    },
+    "WebSignup.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Crear cuenta",
+      "w": 1440,
+      "x": 326,
+      "y": 6470
+    },
+    "WebOnboarding.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Elige tus géneros",
+      "w": 1440,
+      "x": 1886,
+      "y": 6470
+    },
+    "WebSearchResults.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Resultados",
+      "w": 1440,
+      "x": 3446,
+      "y": 6470
+    },
+    "WebSearchEmpty.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Sin resultados",
+      "w": 1440,
+      "x": 326,
+      "y": 7490
+    },
+    "WebArtist.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Artista",
+      "w": 1440,
+      "x": 1886,
+      "y": 7490
+    },
+    "WebQueue.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Cola",
+      "w": 1440,
+      "x": 3446,
+      "y": 7490
+    },
+    "WebLyrics.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Letra",
+      "w": 1440,
+      "x": 326,
+      "y": 8510
+    },
+    "WebSettings.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Ajustes",
+      "w": 1440,
+      "x": 1886,
+      "y": 8510
+    },
+    "WebEditProfile.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Editar perfil",
+      "w": 1440,
+      "x": 3446,
+      "y": 8510
+    },
+    "Welcome.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Bienvenida",
+      "w": 390,
+      "x": 2775,
+      "y": -964
+    },
+    "AlbumDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Álbum · Oscuro",
+      "w": 390,
+      "x": 11995,
+      "y": -964
+    },
+    "ArtistDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Artista · Oscuro",
+      "w": 390,
+      "x": 9175,
+      "y": 0
+    },
+    "DockDark.dc.html": {
+      "h": 170,
+      "is_interactive": true,
+      "title": "Dock: mini reproductor y navegación · Oscuro",
+      "w": 390,
+      "x": 6726,
+      "y": 61
+    },
+    "EditProfileDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Editar perfil · Oscuro",
+      "w": 390,
+      "x": 11995,
+      "y": 0
+    },
+    "FavoritesDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Favoritos · Oscuro",
+      "w": 390,
+      "x": 8136,
+      "y": -903
+    },
+    "FriendsDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Amigos · Oscuro",
+      "w": 390,
+      "x": 11055,
+      "y": 0
+    },
+    "LibraryDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Tus listas · Oscuro",
+      "w": 390,
+      "x": 9645,
+      "y": 0
+    },
+    "LoginDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Iniciar sesión · Oscuro",
+      "w": 390,
+      "x": 9645,
+      "y": -964
+    },
+    "LyricsDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Letra · Oscuro",
+      "w": 390,
+      "x": 10585,
+      "y": 0
+    },
+    "MainDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Inicio · Oscuro",
+      "w": 390,
+      "x": 6726,
+      "y": -903
+    },
+    "NowPlayingDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Reproduciendo · Oscuro",
+      "w": 390,
+      "x": 7666,
+      "y": -903
+    },
+    "OnboardingDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Elige tus géneros · Oscuro",
+      "w": 390,
+      "x": 10585,
+      "y": -964
+    },
+    "ProfileDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Perfil · Oscuro",
+      "w": 390,
+      "x": 8606,
+      "y": -903
+    },
+    "QueueDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Cola · Oscuro",
+      "w": 390,
+      "x": 10115,
+      "y": 0
+    },
+    "SearchDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Buscar · Oscuro",
+      "w": 390,
+      "x": 7196,
+      "y": -903
+    },
+    "SearchEmptyDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Sin resultados · Oscuro",
+      "w": 390,
+      "x": 11525,
+      "y": -964
+    },
+    "SearchResultsDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Resultados · Oscuro",
+      "w": 390,
+      "x": 11055,
+      "y": -964
+    },
+    "SettingsDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Ajustes · Oscuro",
+      "w": 390,
+      "x": 11525,
+      "y": 0
+    },
+    "SignupDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Crear cuenta · Oscuro",
+      "w": 390,
+      "x": 10115,
+      "y": -964
+    },
+    "WebAlbumDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Álbum · Oscuro",
+      "w": 1440,
+      "x": 8286,
+      "y": 4190
+    },
+    "WebFavoritesDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Favoritos · Oscuro",
+      "w": 1440,
+      "x": 6726,
+      "y": 2850
+    },
+    "WebFriendsDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Amigos · Oscuro",
+      "w": 1440,
+      "x": 6726,
+      "y": 5210
+    },
+    "WebHomeDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Inicio · Oscuro",
+      "w": 1440,
+      "x": 6726,
+      "y": 1830
+    },
+    "WebLibraryDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Tus listas · Oscuro",
+      "w": 1440,
+      "x": 9846,
+      "y": 4190
+    },
+    "WebLoginDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Iniciar sesión · Oscuro",
+      "w": 1440,
+      "x": 6726,
+      "y": 4190
+    },
+    "WebNowPlayingDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Reproduciendo · Oscuro",
+      "w": 1440,
+      "x": 9846,
+      "y": 1830
+    },
+    "WebPlayerDark.dc.html": {
+      "h": 96,
+      "is_interactive": true,
+      "title": "Reproductor inferior (componente) · Oscuro",
+      "w": 1440,
+      "x": 9846,
+      "y": 3570
+    },
+    "WebProfileDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Perfil · Oscuro",
+      "w": 1440,
+      "x": 8286,
+      "y": 2850
+    },
+    "WebSearchDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Buscar · Oscuro",
+      "w": 1440,
+      "x": 8286,
+      "y": 1830
+    },
+    "WebSidebarDark.dc.html": {
+      "h": 600,
+      "is_interactive": true,
+      "title": "Barra lateral (componente) · Oscuro",
+      "w": 240,
+      "x": 9846,
+      "y": 2850
+    },
+    "WebSignupDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Crear cuenta · Oscuro",
+      "w": 1440,
+      "x": 6726,
+      "y": 6470
+    },
+    "WebOnboardingDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Elige tus géneros · Oscuro",
+      "w": 1440,
+      "x": 8286,
+      "y": 6470
+    },
+    "WebSearchResultsDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Resultados · Oscuro",
+      "w": 1440,
+      "x": 9846,
+      "y": 6470
+    },
+    "WebSearchEmptyDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Sin resultados · Oscuro",
+      "w": 1440,
+      "x": 6726,
+      "y": 7490
+    },
+    "WebArtistDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Artista · Oscuro",
+      "w": 1440,
+      "x": 8286,
+      "y": 7490
+    },
+    "WebQueueDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Cola · Oscuro",
+      "w": 1440,
+      "x": 9846,
+      "y": 7490
+    },
+    "WebLyricsDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Letra · Oscuro",
+      "w": 1440,
+      "x": 6726,
+      "y": 8510
+    },
+    "WebSettingsDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Ajustes · Oscuro",
+      "w": 1440,
+      "x": 8286,
+      "y": 8510
+    },
+    "WebEditProfileDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Web · Editar perfil · Oscuro",
+      "w": 1440,
+      "x": 9846,
+      "y": 8510
+    },
+    "WelcomeDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "Bienvenida · Oscuro",
+      "w": 390,
+      "x": 9175,
+      "y": -964
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-06T18:30:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "t1": {
+      "kind": "title1",
+      "maxW": 2270,
+      "text": "Musa · App móvil",
+      "w": 240,
+      "x": 326,
+      "y": -1163
+    },
+    "t2": {
+      "kind": "title1",
+      "maxW": 4560,
+      "text": "Musa · Versión web",
+      "w": 240,
+      "x": 326,
+      "y": 1590
+    },
+    "t3": {
+      "kind": "title1",
+      "maxW": 3210,
+      "text": "Musa · Acceso y más pantallas",
+      "w": 240,
+      "x": 2699,
+      "y": -1163
+    },
+    "t4": {
+      "kind": "title1",
+      "maxW": 4560,
+      "text": "Musa · Web: acceso y más pantallas",
+      "w": 240,
+      "x": 326,
+      "y": 3930
+    },
+    "t5": {
+      "kind": "title1",
+      "maxW": 4560,
+      "text": "Musa · Web: el resto de pantallas",
+      "w": 240,
+      "x": 326,
+      "y": 6250
+    },
+    "t1d": {
+      "kind": "title1",
+      "maxW": 2270,
+      "text": "Musa · App móvil · Oscuro",
+      "w": 240,
+      "x": 6726,
+      "y": -1163
+    },
+    "t2d": {
+      "kind": "title1",
+      "maxW": 4560,
+      "text": "Musa · Versión web · Oscuro",
+      "w": 240,
+      "x": 6726,
+      "y": 1590
+    },
+    "t3d": {
+      "kind": "title1",
+      "maxW": 3210,
+      "text": "Musa · Acceso y más pantallas · Oscuro",
+      "w": 240,
+      "x": 9099,
+      "y": -1163
+    },
+    "t4d": {
+      "kind": "title1",
+      "maxW": 4560,
+      "text": "Musa · Web: acceso y más pantallas · Oscuro",
+      "w": 240,
+      "x": 6726,
+      "y": 3930
+    },
+    "t5d": {
+      "kind": "title1",
+      "maxW": 4560,
+      "text": "Musa · Web: el resto de pantallas · Oscuro",
+      "w": 240,
+      "x": 6726,
+      "y": 6250
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Search.dc.html",
+    "NowPlaying.dc.html",
+    "Favorites.dc.html",
+    "Profile.dc.html",
+    "Dock.dc.html",
+    "WebHome.dc.html",
+    "WebSearch.dc.html",
+    "WebNowPlaying.dc.html",
+    "WebFavorites.dc.html",
+    "WebProfile.dc.html",
+    "WebSidebar.dc.html",
+    "WebPlayer.dc.html",
+    "Welcome.dc.html",
+    "Login.dc.html",
+    "Signup.dc.html",
+    "Onboarding.dc.html",
+    "SearchResults.dc.html",
+    "SearchEmpty.dc.html",
+    "Album.dc.html",
+    "Artist.dc.html",
+    "Library.dc.html",
+    "Queue.dc.html",
+    "Lyrics.dc.html",
+    "Friends.dc.html",
+    "Settings.dc.html",
+    "EditProfile.dc.html",
+    "WebLogin.dc.html",
+    "WebAlbum.dc.html",
+    "WebLibrary.dc.html",
+    "WebFriends.dc.html",
+    "WebSignup.dc.html",
+    "WebOnboarding.dc.html",
+    "WebSearchResults.dc.html",
+    "WebSearchEmpty.dc.html",
+    "WebArtist.dc.html",
+    "WebQueue.dc.html",
+    "WebLyrics.dc.html",
+    "WebSettings.dc.html",
+    "WebEditProfile.dc.html",
+    "MainDark.dc.html",
+    "SearchDark.dc.html",
+    "NowPlayingDark.dc.html",
+    "FavoritesDark.dc.html",
+    "ProfileDark.dc.html",
+    "DockDark.dc.html",
+    "WebHomeDark.dc.html",
+    "WebSearchDark.dc.html",
+    "WebNowPlayingDark.dc.html",
+    "WebFavoritesDark.dc.html",
+    "WebProfileDark.dc.html",
+    "WebSidebarDark.dc.html",
+    "WebPlayerDark.dc.html",
+    "WelcomeDark.dc.html",
+    "LoginDark.dc.html",
+    "SignupDark.dc.html",
+    "OnboardingDark.dc.html",
+    "SearchResultsDark.dc.html",
+    "SearchEmptyDark.dc.html",
+    "AlbumDark.dc.html",
+    "ArtistDark.dc.html",
+    "LibraryDark.dc.html",
+    "QueueDark.dc.html",
+    "LyricsDark.dc.html",
+    "FriendsDark.dc.html",
+    "SettingsDark.dc.html",
+    "EditProfileDark.dc.html",
+    "WebLoginDark.dc.html",
+    "WebAlbumDark.dc.html",
+    "WebLibraryDark.dc.html",
+    "WebFriendsDark.dc.html",
+    "WebSignupDark.dc.html",
+    "WebOnboardingDark.dc.html",
+    "WebSearchResultsDark.dc.html",
+    "WebSearchEmptyDark.dc.html",
+    "WebArtistDark.dc.html",
+    "WebQueueDark.dc.html",
+    "WebLyricsDark.dc.html",
+    "WebSettingsDark.dc.html",
+    "WebEditProfileDark.dc.html"
+  ],
+  "pages": [],
+  "title": "Musa — Interfaces del reproductor"
+}

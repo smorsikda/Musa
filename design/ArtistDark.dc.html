@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Artista · Oscuro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none;transition:opacity .25s ease}
+a:hover{opacity:.85}
+button{transition:opacity .25s ease}
+button:hover{opacity:.85}
+.row::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;overflow:hidden;background:#1c0c12;color:#f7ecee;font-family:'Figtree',system-ui,sans-serif">
+<div style="position:absolute;top:0;right:0;bottom:0;left:0;overflow-y:auto;padding-bottom:210px;box-sizing:border-box">
+
+<div style="position:relative;height:320px;background:radial-gradient(circle at 70% 34%, #713747 0 18%, transparent 18.5%), radial-gradient(circle at 76% 40%, #F0DDE0 0 24%, transparent 24.5%), #f0dde0;border-radius:0 0 40px 40px;box-sizing:border-box;padding:64px 24px 28px;display:flex;flex-direction:column;justify-content:space-between">
+<a href="SearchResultsDark.dc.html" aria-label="Volver" style="width:44px;height:44px;border-radius:50%;background:rgba(240,221,224,.14);display:flex;align-items:center;justify-content:center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#49202d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+</a>
+<div>
+<div style="font-size:11px;font-weight:600;letter-spacing:2px;color:#713747;margin-bottom:8px">ARTISTA</div>
+<h1 style="margin:0;font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:46px;line-height:1.05;letter-spacing:-1px;color:#1c0c12">Nora Sol</h1>
+</div>
+</div>
+
+<div style="padding:24px 24px 0">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:32px">
+<button style="height:48px;padding:0 28px;border:1px solid #4a2a36;border-radius:24px;background:transparent;color:#f0dde0;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">Seguir</button>
+<a href="NowPlayingDark.dc.html" aria-label="Reproducir canciones de Nora Sol" style="width:60px;height:60px;border-radius:50%;background:#f0dde0;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 26px -12px rgba(0,0,0,.6)"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#49202d"><path d="M8 5.5v13l11-6.5z"/></svg></a>
+</div>
+
+<h2 style="margin:0 0 10px;font-size:19px;font-weight:600">Populares</h2>
+<div style="margin-bottom:28px">
+<sc-for list="{{songs}}" as="s" hint-placeholder-count="3">
+<a href="NowPlayingDark.dc.html" style="display:flex;align-items:center;gap:14px;padding:6px 0;min-height:56px">
+<span style="flex:none;width:20px;text-align:center;font-size:14px;color:#b99aa3">{{s.n}}</span>
+<div style="flex:none;width:52px;height:52px;border-radius:16px;background:{{s.art}}"></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{s.title}}</div>
+<div style="font-size:13px;color:#b99aa3;margin-top:3px">{{s.album}}</div>
+</div>
+<span style="flex:none;font-size:13px;color:#b99aa3;font-variant-numeric:tabular-nums">{{s.time}}</span>
+</a>
+</sc-for>
+</div>
+
+<h2 style="margin:0 0 14px;font-size:19px;font-weight:600">Álbumes</h2>
+<div class="row" style="display:flex;gap:16px;overflow-x:auto;margin:0 -24px;padding:0 24px 4px;scrollbar-width:none">
+<a href="AlbumDark.dc.html" style="flex:none;width:148px;display:block">
+<div style="width:148px;height:148px;border-radius:26px;margin-bottom:10px;background:radial-gradient(circle at 38% 36%, #713747 0 24%, transparent 24.5%), radial-gradient(circle at 46% 44%, #F0DDE0 0 30%, transparent 30.5%), #d0a0aa"></div>
+<div style="font-size:15px;font-weight:600">Jardín nocturno</div>
+<div style="font-size:13px;color:#b99aa3;margin-top:2px">Álbum</div>
+</a>
+<a href="AlbumDark.dc.html" style="flex:none;width:148px;display:block">
+<div style="width:148px;height:148px;border-radius:26px;margin-bottom:10px;background:radial-gradient(circle at 50% 100%, #F0DDE0 0 34%, transparent 34.5%), radial-gradient(circle at 50% 100%, rgba(240,221,224,.25) 0 52%, transparent 52.5%), #A05F70"></div>
+<div style="font-size:15px;font-weight:600">Marea baja</div>
+<div style="font-size:13px;color:#b99aa3;margin-top:2px">Álbum</div>
+</a>
+</div>
+</div>
+
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0">
+<dc-import name="DockDark" tab="search" hint-size="100%,170px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const luna = 'radial-gradient(circle at 38% 36%, #713747 0 24%, transparent 24.5%), radial-gradient(circle at 46% 44%, #F0DDE0 0 30%, transparent 30.5%), #d0a0aa';
+    const sol = 'radial-gradient(circle at 50% 100%, #F0DDE0 0 34%, transparent 34.5%), radial-gradient(circle at 50% 100%, rgba(240,221,224,.25) 0 52%, transparent 52.5%), #A05F70';
+    return {
+      songs: [
+        { n: 1, title: 'Luna de abril', album: 'Jardín nocturno', time: '3:42', art: luna },
+        { n: 2, title: 'Hojas en la mesa', album: 'Jardín nocturno', time: '4:08', art: luna },
+        { n: 3, title: 'Marea baja', album: 'Marea baja', time: '3:30', art: sol }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproduciendo web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none;transition:opacity .25s ease}
+a:hover{opacity:.85}
+button{transition:opacity .25s ease}
+button:hover{opacity:.85}
+</style>
+</helmet>
+<div style="width:100%;height:900px;box-sizing:border-box;padding:32px 56px 0;overflow-y:auto;background:#49202D;color:#FDF8F8;font-family:'Figtree',system-ui,sans-serif">
+
+<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:36px">
+<a href="WebHome.dc.html" style="display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 20px 0 14px;border-radius:22px;background:rgba(240,221,224,.12);color:#F0DDE0;font-size:14px;font-weight:500">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F0DDE0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Volver</a>
+<div style="text-align:center">
+<div style="font-size:11px;font-weight:600;letter-spacing:2px;color:#D0A0AA">REPRODUCIENDO DESDE</div>
+<div style="font-size:14px;font-weight:500;margin-top:3px">Para tu momento</div>
+</div>
+<div style="display:flex;align-items:center;gap:8px">
+<a href="WebLyrics.dc.html" style="display:flex;align-items:center;height:44px;box-sizing:border-box;padding:0 20px;border-radius:22px;background:rgba(240,221,224,.12);color:#F0DDE0;font-size:14px;font-weight:500">Letra</a>
+<a href="WebQueue.dc.html" style="display:flex;align-items:center;height:44px;box-sizing:border-box;padding:0 20px;border-radius:22px;background:rgba(240,221,224,.12);color:#F0DDE0;font-size:14px;font-weight:500">Cola</a>
+</div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start;justify-content:center">
+
+<div style="flex:1 1 400px;max-width:460px;min-width:0">
+<div style="width:min(360px,100%);aspect-ratio:1;border-radius:40px;margin:0 auto 28px;background:radial-gradient(circle at 38% 36%, #713747 0 24%, transparent 24.5%), radial-gradient(circle at 46% 44%, #F0DDE0 0 30%, transparent 30.5%), #713747;box-shadow:0 36px 64px -26px rgba(0,0,0,.55)"></div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px">
+<div style="min-width:0">
+<h1 style="margin:0;font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:36px;line-height:1.1;letter-spacing:-0.5px">Luna de abril</h1>
+<div style="font-size:17px;color:#D0A0AA;margin-top:6px">Nora Sol</div>
+</div>
+<button aria-label="Quitar de favoritos" style="flex:none;width:48px;height:48px;border:0;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="#D0A0AA" stroke="#D0A0AA" stroke-width="1.7" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z"/></svg>
+</button>
+</div>
+
+<div style="margin-bottom:20px">
+<div style="position:relative;height:4px;border-radius:2px;background:rgba(240,221,224,.22)">
+<div style="width:38%;height:4px;border-radius:2px;background:#F0DDE0"></div>
+<div style="position:absolute;left:38%;top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#F0DDE0"></div>
+</div>
+<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:#D0A0AA;font-variant-numeric:tabular-nums"><span>1:24</span><span>3:42</span></div>
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between">
+<button aria-label="Aleatorio" style="width:48px;height:48px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D0A0AA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M20 4l-6 6M4 20l16-16M16 20h4v-4M20 20l-5.5-5.5M4 4l5 5"/></svg></button>
+<button aria-label="Anterior" style="width:56px;height:56px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="#F0DDE0"><path d="M7 5h2v14H7zM20 5.5v13L10 12z"/></svg></button>
+<button aria-label="Pausar" style="width:72px;height:72px;border:0;border-radius:50%;background:#F0DDE0;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 14px 28px -12px rgba(0,0,0,.5)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="#49202D"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/></svg></button>
+<button aria-label="Siguiente" style="width:56px;height:56px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="#F0DDE0"><path d="M15 5h2v14h-2zM4 5.5v13L14 12z"/></svg></button>
+<button aria-label="Repetir" style="width:48px;height:48px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D0A0AA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
+</div>
+</div>
+
+<div style="flex:1 1 380px;max-width:480px;min-width:0">
+<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px">
+<h2 style="margin:0;font-size:22px;font-weight:600">A continuación</h2>
+<span style="font-size:13px;color:#D0A0AA">4 canciones</span>
+</div>
+<sc-for list="{{queue}}" as="q" hint-placeholder-count="4">
+<a href="WebNowPlaying.dc.html" style="display:flex;align-items:center;gap:14px;padding:10px 12px;margin-bottom:6px;border-radius:22px;background:{{q.bg}}">
+<div style="flex:none;width:52px;height:52px;border-radius:16px;background:{{q.art}}"></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{q.title}}</div>
+<div style="font-size:13px;color:#D0A0AA;margin-top:3px">{{q.artist}}</div>
+</div>
+<span style="flex:none;font-size:13px;color:#D0A0AA;font-variant-numeric:tabular-nums">{{q.time}}</span>
+</a>
+</sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      queue: [
+        { title: 'Café y sal', artist: 'Los Días', time: '3:15', bg: 'rgba(240,221,224,.12)', art: 'radial-gradient(circle at 50% 50%, #F0DDE0 0 5%, transparent 5.5%), repeating-radial-gradient(circle at 50% 50%, transparent 0 8%, rgba(240,221,224,.45) 8% 9.5%), #A05F70' },
+        { title: 'Bruma', artist: 'Milo Mar', time: '4:03', bg: 'transparent', art: 'repeating-linear-gradient(172deg, transparent 0 14%, rgba(208,160,170,.35) 14% 17%), #713747' },
+        { title: 'Una flor más', artist: 'Clara Luz', time: '2:58', bg: 'transparent', art: 'radial-gradient(circle at 50% 50%, #49202D 0 7%, transparent 7.5%), radial-gradient(circle at 50% 28%, #F0DDE0 0 14%, transparent 14.5%), radial-gradient(circle at 72% 50%, #F0DDE0 0 14%, transparent 14.5%), radial-gradient(circle at 50% 72%, #F0DDE0 0 14%, transparent 14.5%), radial-gradient(circle at 28% 50%, #F0DDE0 0 14%, transparent 14.5%), #D0A0AA' },
+        { title: 'Cerca del sol', artist: 'Río lento', time: '3:36', bg: 'transparent', art: 'radial-gradient(circle at 50% 100%, #F0DDE0 0 34%, transparent 34.5%), radial-gradient(circle at 50% 100%, rgba(240,221,224,.25) 0 52%, transparent 52.5%), #713747' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

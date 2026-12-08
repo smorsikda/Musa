@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Web · Elige tus géneros</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none;transition:opacity .25s ease}
+a:hover{opacity:.85}
+button{transition:opacity .25s ease,background .25s ease}
+button:hover{opacity:.9}
+</style>
+</helmet>
+<div style="position:relative;overflow:hidden;width:100%;min-height:900px;box-sizing:border-box;padding:40px 56px;background:#FDF8F8;color:#270F18;font-family:'Figtree',system-ui,sans-serif;display:flex;flex-direction:column">
+<svg aria-hidden="true" width="720" height="720" viewBox="0 0 720 720" fill="none" style="position:absolute;right:-240px;top:-260px">
+<circle cx="360" cy="360" r="352" stroke="#E5C9CE" stroke-opacity=".7" stroke-width="1.5"/>
+<circle cx="360" cy="360" r="280" stroke="#E5C9CE" stroke-opacity=".7" stroke-width="1.5"/>
+<circle cx="360" cy="360" r="208" stroke="#E5C9CE" stroke-opacity=".7" stroke-width="1.5"/>
+<circle cx="360" cy="360" r="136" fill="#F7ECEE"/>
+</svg>
+
+<div style="position:relative;display:flex;align-items:center;justify-content:space-between">
+<div style="display:flex;align-items:center;gap:10px">
+<div style="width:36px;height:36px;border-radius:11px;background:#49202D;display:flex;align-items:center;justify-content:center">
+<div style="width:26px;height:26px;border-radius:50%;background:#D0A0AA;display:flex;align-items:center;justify-content:space-evenly">
+<span style="width:2px;height:12px;border-radius:2px;background:#49202D"></span>
+<span style="width:2px;height:23px;border-radius:2px;background:#49202D"></span>
+<span style="width:2px;height:16px;border-radius:2px;background:#49202D"></span>
+</div>
+</div>
+<span style="font-size:22px;font-weight:700;letter-spacing:-0.5px">musa</span>
+</div>
+<a href="WebHome.dc.html" style="padding:12px 0;font-size:14px;font-weight:500;color:#713747">Omitir por ahora</a>
+</div>
+
+<div style="position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:32px 0">
+<div style="width:100%;max-width:720px">
+<div style="display:flex;align-items:center;gap:6px;margin-bottom:28px" role="img" aria-label="Paso 1 de 2">
+<span style="width:32px;height:4px;border-radius:2px;background:#49202D"></span>
+<span style="width:32px;height:4px;border-radius:2px;background:#E5C9CE"></span>
+</div>
+<h1 style="margin:0 0 12px;font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:60px;line-height:1.05;letter-spacing:-1px">¿Qué te mueve?</h1>
+<p style="margin:0 0 36px;font-size:17px;color:#7A5D65">Elige al menos tres géneros y afinamos tu inicio.</p>
+
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:44px">
+<sc-for list="{{genres}}" as="g" hint-placeholder-count="12">
+<button onClick="{{ g.toggle }}" aria-pressed="{{g.pressed}}" style="height:52px;padding:0 26px;border:0;border-radius:26px;font-family:inherit;font-size:16px;font-weight:{{g.weight}};cursor:pointer;background:{{g.bg}};color:{{g.color}}">{{g.name}}</button>
+</sc-for>
+</div>
+
+<div style="display:flex;align-items:center;gap:20px">
+<a href="WebHome.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;padding:0 40px;border-radius:28px;background:#49202D;color:#FDF8F8;font-size:16px;font-weight:600">Continuar</a>
+<span style="font-size:14px;color:#7A5D65">{{count}}</span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['Pop', 'Indie', 'Rock', 'Jazz', 'Electrónica', 'Folk', 'R&B', 'Clásica', 'Hip hop', 'Latina', 'Ambient', 'Soul'];
+    const sel = this.state.sel ?? ['Indie', 'Jazz', 'Folk'];
+    const genres = names.map((name) => {
+      const on = sel.includes(name);
+      return {
+        name,
+        pressed: on ? 'true' : 'false',
+        bg: on ? '#49202D' : '#F7ECEE',
+        color: on ? '#FDF8F8' : '#49202D',
+        weight: on ? 600 : 500,
+        toggle: () => this.setState({ sel: on ? sel.filter((n) => n !== name) : [...sel, name] })
+      };
+    });
+    return { genres, count: sel.length === 1 ? '1 elegido' : sel.length + ' elegidos' };
+  }
+}
+</script>
+</body>
+</html>
