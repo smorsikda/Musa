@@ -1,0 +1,21 @@
+import type { Song } from './songs';
+import type { AuthInput, User } from './api';
+export type Screen = 'home' | 'search' | 'favorites' | 'library' | 'artist' | 'album' | 'welcome' | 'login' | 'signup' | 'onboarding' | 'profile' | 'settings' | 'nowPlaying' | 'queue';
+export type Palette = { bg: string; surface: string; wash: string; ink: string; muted: string; accent: string; blush: string; line: string };
+export type UIState = {
+ screen: Screen; go: (screen: Screen) => void; reset: (screen: Screen) => void; back: () => void;
+ dark: boolean; setDark: (value: boolean) => void; colors: Palette;
+ user: User | null; authBusy: boolean; authError: string;
+ authenticate: (mode: 'login' | 'register', input: AuthInput) => Promise<void>; logout: () => Promise<void>;
+ songs: Song[]; forYou: Song[]; catalogueError: string;
+ query: string; setQuery: (value: string) => void; results: Song[]; searching: boolean; findSongs: (term: string) => Promise<Song[]>;
+ favorites: string[]; favoriteSongs: Song[]; like: (song: Song) => void;
+ genres: string[]; toggleGenre: (name: string) => void;
+ active: Song | null; playing: boolean; buffering: boolean; position: number; duration: number;
+ play: (song: Song, context?: Song[]) => void; togglePlay: () => void; next: () => void; previous: () => void; seek: (seconds: number) => void;
+ shuffle: boolean; setShuffle: (value: boolean) => void; repeat: boolean; setRepeat: (value: boolean) => void;
+ queue: Song[]; setQueue: (songs: Song[]) => void;
+ selected: Song | null; select: (song: Song, screen: Screen) => void;
+ notify: (message: string) => void;
+};
+export type ScreenProps = { ui: UIState };

@@ -58,10 +58,12 @@ La búsqueda y transmisión usan el catálogo disponible en Audius. No hace falt
 <pre><code>Musa/
 ├── frontend/mobile/
 │   ├── assets/                  Logo e iconos
+│   ├── App.tsx / App.web.tsx    Entrada móvil y entrada web (navegador)
 │   └── src/
-│       ├── components/          Componentes reutilizables
-│       ├── screens/             Inicio, buscar, favoritos y perfil
-│       └── theme.ts             Paletas clara y oscura de Musa
+│       ├── api.ts, useMusa.ts   Cliente de la API, sesión, favoritos y reproductor
+│       ├── screens/             Pantallas móviles
+│       └── web/                 Pantallas y estilos de la versión web
+├── design/                      Tableros de diseño (claro y oscuro, móvil y web)
 ├── backend/
 │   ├── api/                     API HTTP, cuentas, búsqueda y favoritos
 │   └── database/schema.sql      Esquema PostgreSQL
