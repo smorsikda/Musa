@@ -54,6 +54,10 @@ La API queda en el puerto <code>4000</code> y PostgreSQL en el <code>5432</code>
 
 La búsqueda y transmisión usan el catálogo disponible en Audius. No hace falta crear una cuenta allí ni configurar una clave para empezar; <code>AUDIUS_API_KEY</code> queda como opción para aumentar los límites de lectura.
 
+### Publicar la versión web en Vercel
+
+La web se exporta como sitio estático y la API se ejecuta mediante una función Node.js. Sigue [la guía de despliegue en Vercel](docs/vercel-deploy.md) para conectar el repositorio y configurar la base de datos y las variables de entorno.
+
 ## 🧭 Cómo está organizado
 
 <pre><code>Musa/

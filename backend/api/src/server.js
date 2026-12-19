@@ -1,11 +1,16 @@
 import { createHash, createPublicKey, randomBytes, randomInt, scrypt as scryptCallback, timingSafeEqual, verify as verifySignature } from 'node:crypto';
 import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import pg from 'pg';
 
 const { Pool } = pg;
 const scrypt = promisify(scryptCallback);
-const pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://musa:musa_dev_password@localhost:5432/musa' });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL || 'postgres://musa:musa_dev_password@localhost:5432/musa',
+  max: Number(process.env.PG_POOL_MAX || 2),
+  connectionTimeoutMillis: 10000,
+});
 const port = Number(process.env.PORT || 4000);
 const SESSION_DAYS = 30;
 const AUDIUS_API = 'https://api.audius.co/v1';
@@ -625,16 +630,26 @@ async function handler(req, res) {
   }
 }
 
-const server = createServer(handler);
 async function prepareDatabase() {
-  await pool.query('alter table profiles add column if not exists email_verified boolean not null default true');
-  await pool.query('create unique index if not exists profiles_username_normalized_uidx on profiles (lower(username))');
-  await pool.query('create unique index if not exists profiles_email_normalized_uidx on profiles (lower(email)) where email is not null');
-  await pool.query("create table if not exists email_verification_codes (user_id uuid primary key references profiles(id) on delete cascade, code_hash text not null, attempts integer not null default 0, expires_at timestamptz not null, created_at timestamptz not null default now())");
-  await pool.query("create table if not exists social_accounts (provider text not null check (provider in ('google','facebook')), provider_user_id text not null, user_id uuid not null references profiles(id) on delete cascade, created_at timestamptz not null default now(), primary key(provider,provider_user_id))");
-  await pool.query('create index if not exists social_accounts_user_idx on social_accounts(user_id)');
-  await pool.query('alter table songs add column if not exists stream_url text');
-  await pool.query(`create table if not exists playlists (
+  const database = await pool.connect();
+  try {
+    await database.query('select pg_advisory_lock($1)', [751092341]);
+    await runDatabaseMigrations(database);
+  } finally {
+    await database.query('select pg_advisory_unlock($1)', [751092341]).catch(() => undefined);
+    database.release();
+  }
+}
+
+async function runDatabaseMigrations(database) {
+  await database.query('alter table profiles add column if not exists email_verified boolean not null default true');
+  await database.query('create unique index if not exists profiles_username_normalized_uidx on profiles (lower(username))');
+  await database.query('create unique index if not exists profiles_email_normalized_uidx on profiles (lower(email)) where email is not null');
+  await database.query("create table if not exists email_verification_codes (user_id uuid primary key references profiles(id) on delete cascade, code_hash text not null, attempts integer not null default 0, expires_at timestamptz not null, created_at timestamptz not null default now())");
+  await database.query("create table if not exists social_accounts (provider text not null check (provider in ('google','facebook')), provider_user_id text not null, user_id uuid not null references profiles(id) on delete cascade, created_at timestamptz not null default now(), primary key(provider,provider_user_id))");
+  await database.query('create index if not exists social_accounts_user_idx on social_accounts(user_id)');
+  await database.query('alter table songs add column if not exists stream_url text');
+  await database.query(`create table if not exists playlists (
     id uuid primary key default gen_random_uuid(),
     user_id uuid not null references profiles(id) on delete cascade,
     name text not null check (char_length(trim(name)) between 1 and 80),
@@ -642,8 +657,8 @@ async function prepareDatabase() {
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
   )`);
-  await pool.query('create index if not exists playlists_user_updated_idx on playlists(user_id, updated_at desc)');
-  await pool.query(`create table if not exists playlist_tracks (
+  await database.query('create index if not exists playlists_user_updated_idx on playlists(user_id, updated_at desc)');
+  await database.query(`create table if not exists playlist_tracks (
     playlist_id uuid not null references playlists(id) on delete cascade,
     song_id text not null references songs(id) on delete cascade,
     position integer not null check (position >= 0),
@@ -651,9 +666,25 @@ async function prepareDatabase() {
     primary key (playlist_id, song_id),
     unique (playlist_id, position)
   )`);
-  await pool.query('create index if not exists playlist_tracks_order_idx on playlist_tracks(playlist_id, position)');
+  await database.query('create index if not exists playlist_tracks_order_idx on playlist_tracks(playlist_id, position)');
 }
-prepareDatabase()
-  .then(() => server.listen(port, '0.0.0.0', () => console.log(`Musa API en puerto ${port}`)))
-  .catch(error => { console.error('No se pudo preparar la base de datos de Musa:', error); process.exit(1); });
-server.on('close', () => pool.end());
+let databaseInitialization;
+function initializeDatabase() {
+  if (!databaseInitialization) {
+    databaseInitialization = prepareDatabase().catch(error => {
+      databaseInitialization = undefined;
+      throw error;
+    });
+  }
+  return databaseInitialization;
+}
+
+export { handler, initializeDatabase };
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const server = createServer(handler);
+  initializeDatabase()
+    .then(() => server.listen(port, '0.0.0.0', () => console.log(`Musa API en puerto ${port}`)))
+    .catch(error => { console.error('No se pudo preparar la base de datos de Musa:', error); process.exit(1); });
+  server.on('close', () => pool.end());
+}
