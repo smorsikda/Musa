@@ -40,3 +40,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Environment files; keep the checked-in examples visible.
+.env*
+!.env.example
+!**/.env.example

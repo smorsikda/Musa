@@ -3,5 +3,10 @@
   "framework": null,
   "installCommand": "npm ci",
   "buildCommand": "EXPO_PUBLIC_API_URL=/ npm --workspace @musa/mobile exec -- expo export --platform web",
-  "outputDirectory": "frontend/mobile/dist"
+  "outputDirectory": "frontend/mobile/dist",
+  "functions": {
+    "api/[...path].mjs": {
+      "includeFiles": "backend/database/schema.sql"
+    }
+  }
 }
