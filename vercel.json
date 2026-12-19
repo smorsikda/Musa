@@ -4,8 +4,14 @@
   "installCommand": "npm ci",
   "buildCommand": "EXPO_PUBLIC_API_URL=/ npm --workspace @musa/mobile exec -- expo export --platform web",
   "outputDirectory": "frontend/mobile/dist",
+  "rewrites": [
+    {
+      "source": "/api/:apiPath*",
+      "destination": "/api/index?__musaPath=:apiPath*"
+    }
+  ],
   "functions": {
-    "api/[...path].mjs": {
+    "api/index.mjs": {
       "includeFiles": "backend/database/schema.sql"
     }
   }
