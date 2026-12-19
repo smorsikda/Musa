@@ -306,7 +306,7 @@ async function handler(req, res) {
 
   const url = new URL(req.url || '/', 'http://localhost');
   try {
-    if (req.method === 'GET' && url.pathname === '/health') {
+    if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/api/health')) {
       await pool.query('select 1');
       return send(res, 200, { ok: true, service: 'musa-api', database: 'connected' });
     }
