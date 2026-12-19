@@ -34,12 +34,30 @@ async function body(req) {
 
 function tokenHash(token) { return createHash('sha256').update(token).digest('hex'); }
 
+function emailVerificationProvider() {
+  const resendApiKey = process.env.RESEND_API_KEY;
+  const resendFromEmail = process.env.RESEND_FROM_EMAIL;
+  if (resendApiKey && resendFromEmail) {
+    return { kind: 'resend', apiKey: resendApiKey, from: resendFromEmail };
+  }
+
+  const sendWithApiKey = process.env.SENDWITH_API_KEY;
+  const sendWithFromEmail = process.env.SENDWITH_FROM_EMAIL;
+  if (sendWithApiKey && sendWithFromEmail) {
+    return { kind: 'sendwith', apiKey: sendWithApiKey, from: sendWithFromEmail };
+  }
+
+  return null;
+}
+
+function emailVerificationProviderError() {
+  return 'El registro por correo necesita un proveedor de envío. Configura SendWith (SENDWITH_API_KEY y SENDWITH_FROM_EMAIL) o Resend (RESEND_API_KEY y RESEND_FROM_EMAIL).';
+}
+
 async function createVerificationChallenge(user) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  const hasEmailProvider = Boolean(apiKey && from);
-  if (!hasEmailProvider && process.env.NODE_ENV === 'production') {
-    throw Object.assign(new Error('La verificación por correo requiere configurar RESEND_API_KEY y RESEND_FROM_EMAIL.'), { status: 503 });
+  const provider = emailVerificationProvider();
+  if (!provider && process.env.NODE_ENV === 'production') {
+    throw Object.assign(new Error(emailVerificationProviderError()), { status: 503 });
   }
   const code = randomInt(0, 1000000).toString().padStart(6, '0');
   const codeHash = await hashPassword(code);
@@ -49,7 +67,7 @@ async function createVerificationChallenge(user) {
     "on conflict(user_id) do update set code_hash=excluded.code_hash,attempts=0,expires_at=excluded.expires_at,created_at=now()",
     [user.id, codeHash],
   );
-  if (!hasEmailProvider) return { verificationCode: code };
+  if (!provider) return { verificationCode: code };
 
   const text = 'Tu código de verificación Musa es ' + code + '. Vence en 15 minutos. Si no solicitaste esta cuenta, ignora este mensaje.';
   const html = '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:32px;color:#f0dde0;background:#270f18;border-radius:20px">' +
@@ -60,19 +78,22 @@ async function createVerificationChallenge(user) {
     '<p style="color:#d0a0aa">El código vence en 15 minutos. Si no solicitaste esta cuenta, ignora este mensaje.</p>' +
     '</div>';
   try {
-    const response = await fetch('https://api.resend.com/emails', {
+    const isSendWith = provider.kind === 'sendwith';
+    const response = await fetch(isSendWith ? 'https://sendwith.email/api/send' : 'https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [user.email], subject: 'Tu código de verificación para Musa', html, text }),
+      headers: { Authorization: 'Bearer ' + provider.apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(isSendWith
+        ? { message: { from: { email: provider.from }, to: [{ email: user.email }], subject: 'Tu código de verificación para Musa', body: text, HTMLbody: html } }
+        : { from: provider.from, to: [user.email], subject: 'Tu código de verificación para Musa', html, text }),
       signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) {
-      console.error('Resend rechazó el correo de verificación (HTTP ' + response.status + ').');
+      console.error(provider.kind + ' rechazó el correo de verificación (HTTP ' + response.status + ').');
       return { deliveryPending: true };
     }
     return { deliveryPending: false };
   } catch (error) {
-    console.error('No se pudo conectar con Resend para enviar el código de verificación:', error.name || 'network error');
+    console.error('No se pudo conectar con ' + provider.kind + ' para enviar el código de verificación:', error.name || 'network error');
     return { deliveryPending: true };
   }
 }
@@ -321,8 +342,8 @@ async function handler(req, res) {
       if (!/^[a-z0-9_]{3,24}$/.test(username)) return send(res, 400, { error: 'El usuario debe tener 3–24 letras, números o guiones bajos.' });
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return send(res, 400, { error: 'Escribe un correo válido.' });
       if (password.length < 8 || password.length > 128) return send(res, 400, { error: 'La contraseña debe tener entre 8 y 128 caracteres.' });
-      if (process.env.NODE_ENV === 'production' && (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL)) {
-        return send(res, 503, { error: 'El registro necesita configurar Resend con una dirección de envío verificada.' });
+      if (process.env.NODE_ENV === 'production' && !emailVerificationProvider()) {
+        return send(res, 503, { error: emailVerificationProviderError() });
       }
       const duplicate = await pool.query(
         'select username,email from profiles where lower(username)=lower($1) or lower(email)=lower($2)',
