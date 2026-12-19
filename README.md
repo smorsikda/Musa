@@ -116,7 +116,7 @@ El registro valida nombre, usuario único, correo y contraseña; Musa evita dupl
 2. Copia frontend/mobile/.env.example a frontend/mobile/.env y añade los IDs públicos. Para abrir Musa en un teléfono, usa la IP local de tu PC en EXPO_PUBLIC_API_URL.
 3. Reinicia Docker y Expo después de editar los archivos de entorno.
 
-Los archivos .env están excluidos de Git. Configura RESEND_API_KEY y RESEND_FROM_EMAIL en el .env de la raíz para enviar códigos reales. Resend requiere un remitente verificado. Sin estas variables, Musa muestra un código local solo durante el desarrollo; en producción el registro se bloquea. OAuth en iOS/Android requiere configurar los URI y plataformas permitidos en Google Cloud Console o Meta for Developers.
+Los archivos .env están excluidos de Git. Para enviar códigos de verificación desde producción, configura un proveedor de correo. Musa admite Resend (`RESEND_API_KEY` y `RESEND_FROM_EMAIL`) o SendWith (`SENDWITH_API_KEY` y `SENDWITH_FROM_EMAIL`). SendWith permite conectar Gmail sin configurar un dominio ni registros DNS: [integración de SendWith para Vercel](https://vercel.com/marketplace/sendwith). Vercel indica que esta integración comunitaria aún no ha sido revisada por Vercel; revisa sus permisos y política antes de conectarla. La clave se agrega como variable privada y el remitente debe ser la misma cuenta conectada a SendWith. Sin un proveedor, el código solo se muestra en desarrollo local; en producción el registro por correo se bloquea. OAuth en iOS/Android requiere configurar los URI y plataformas permitidos en Google Cloud Console o Meta for Developers.
 
 ---
 
